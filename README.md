@@ -53,3 +53,9 @@ Minecraft 風格的 2D 單人沙盒實驗專案。此版本以 HTML5 Canvas + �
 - Canvas 方塊材質 + 原創 SVG 精靈圖：玩家待機／行走／採集，殭屍與苦力怕動作。
 - 玩家與生物動畫目前為第一批短循環，後續還需要補齊跳躍、受傷、死亡、攻擊等正式動作。
 - 世界生成版本：目前原型版（變更生成演算法時，既有世界的已探索區域不會自動重建）。
+
+## Scratch 2D Minecraft 研究
+
+已新增可見渲染區段與離屏 Canvas 快取：只繪製鏡頭附近的區段，方塊改動時才使該區段快取失效，遠離鏡頭後回收快取。玩家、生物與 HUD 保持獨立繪製。
+
+研究筆記：[docs/scratch-2d-minecraft-reference.md](docs/scratch-2d-minecraft-reference.md)。該筆記彙整 Griffpatch 的 Tile Scrolling、Mattant 的 2D Minecraft 系列與 Scratch 社群對地圖資料／顯示物分離的討論。使用者提供的特定 Scratch 專案目前無法從本次檢視環境讀取，故未宣稱已複製其內部積木；若取得 .sb3 檔可再作精確比對。
