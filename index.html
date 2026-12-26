@@ -233,7 +233,8 @@ const RECIPES=[
 {id:"iron_pickaxe",name:"鐵鎬",station:"workbench",ingredients:{iron_ingot:3,stick:2},output:{id:"iron_pickaxe",count:1}},
 {id:"torches",name:"火把 ×4",station:"hand",ingredients:{coal:1,stick:1},output:{id:"torch",count:4}}
 ];
-function itemCount(id){return world.inventory.reduce((n,s)=>n+(s&&s.id===id?s.count:0),0)}\nfunction renderItem(s){return s?itemIconHTML(s.id):""}
+function itemCount(id){return world.inventory.reduce((n,s)=>n+(s&&s.id===id?s.count:0),0)}
+function renderItem(s){return s?itemIconHTML(s.id):""}
 function canPay(cost){return Object.entries(cost).every(([id,n])=>itemCount(id)>=n)}
 function payItems(cost){for(let [id,n] of Object.entries(cost)){let left=n;for(let i=0;i<world.inventory.length&&left>0;i++){let s=world.inventory[i];if(s&&s.id===id){let take=Math.min(s.count,left);s.count-=take;left-=take;if(s.count<=0)world.inventory[i]=null}}}}
 function craftRecipe(recipe){if(recipe.station==="workbench"&&!nearbyBlock(9,3)){toast("需要靠近工作台才能製作");return false}if(!canPay(recipe.ingredients)){toast("材料不足");return false}payItems(recipe.ingredients);inventoryAdd(recipe.output.id,recipe.output.count);world.experience=(world.experience||0)+1;saveWorld(true);renderHotbar();return true}
