@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17251d">
+<title>Minecraft2D</title>
+<style>
+:root{--ink:#f5f1e6;--muted:#b9c3b8;--panel:#202b27;--panel2:#2a3932;--line:#526157;--green:#79a84e;--green2:#537d35;--gold:#dfbd65;--danger:#c66a5c;--shadow:0 18px 55px #0009}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111b17;color:var(--ink);font-family:Arial,"Microsoft JhengHei",sans-serif}button,input,select{font:inherit}button{border:0;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e8ce79;outline-offset:2px}
+#app{width:100%;height:100%;position:relative;background:#18221d;overflow:hidden}
+#menu{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;background:linear-gradient(#15241ec9,#1c3023b5),radial-gradient(ellipse at 50% 20%,#92a96a,#334e38 55%,#111a16)}
+#menu-art{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.72}
+.menu-wrap{position:relative;z-index:1;width:min(980px,94vw);display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,390px);gap:42px;align-items:center;padding:32px 18px}
+.brand{align-self:center;text-shadow:0 4px 0 #273422,0 8px 18px #000b}
+.brand-mark{font-size:clamp(44px,7vw,84px);font-weight:1000;letter-spacing:-4px;line-height:1;color:#eef1d8;text-transform:uppercase}
+.brand-mark span{color:#b2d57a}
+.brand-sub{font-size:14px;letter-spacing:5px;color:#d8e3c9;margin:12px 0 26px}
+.brand-note{max-width:460px;line-height:1.8;color:#e2eadb;font-size:15px;text-shadow:0 2px 5px #000}
+.menu-actions{display:flex;flex-direction:column;gap:11px;padding:20px;background:#17221edb;border:2px solid #78876d;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+.menu-actions h2{margin:0 0 4px;font-size:16px;color:#d2ddb9;letter-spacing:2px}
+.mc-btn{min-height:47px;padding:11px 16px;background:linear-gradient(#657f50,#48643a);border:2px solid #a5b48a;box-shadow:inset 0 2px #ffffff30,0 4px #17251b;color:#fff;font-weight:800;text-shadow:0 2px #253222;transition:filter .12s,transform .12s}
+.mc-btn:hover{filter:brightness(1.14);transform:translateY(-1px)}.mc-btn:active{transform:translateY(2px);box-shadow:inset 0 2px #0003}
+.mc-btn.secondary{background:linear-gradient(#59665e,#39453e);border-color:#8b9a8d}.mc-btn.gold{background:linear-gradient(#b69a51,#826a36);border-color:#d6c17c}.mc-btn.danger{background:linear-gradient(#a85b50,#743d37);border-color:#d18c7e}
+.menu-foot{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#c0cdbb;font-size:11px;z-index:2;letter-spacing:1px}
+#game{display:none;position:absolute;inset:0;background:#17221d}
+.game-top{height:48px;position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:6px 12px;background:linear-gradient(#17211feF,#17211fc9);border-bottom:1px solid #536358}
+.game-title{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;font-size:14px}
+.top-actions{display:flex;gap:6px}.top-btn{background:#34443a;border:1px solid #697b68;padding:7px 10px;font-size:12px;font-weight:700}.top-btn:hover{background:#4e654c}
+#stage{position:absolute;inset:48px 0 84px;display:grid;place-items:center;background:#1d2922;overflow:hidden}
+#world-canvas{width:100%;height:100%;display:block;image-rendering:pixelated;cursor:crosshair}
+.hud{position:absolute;z-index:4;left:0;right:0;bottom:0;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(#152019d9,#101713f5);border-top:1px solid #566454}
+.status-row{height:19px;display:flex;gap:4px;align-items:center;font-size:13px;text-shadow:0 2px #000;font-weight:900}
+.hearts{color:#e85d54;letter-spacing:1px}.food{color:#d9a15a;letter-spacing:1px}.xp{color:#9bd26d}
+.hotbar{display:flex;gap:3px;align-items:center}
+.slot{width:42px;height:42px;border:2px solid #758178;background:#363f39;box-shadow:inset 0 0 0 2px #202923;position:relative;display:grid;place-items:center;cursor:pointer}
+.slot.selected{border:3px solid #f3f0d8;box-shadow:0 0 0 1px #222,inset 0 0 0 2px #a2a995}
+.slot img{width:27px;height:27px;image-rendering:pixelated}.slot .count{position:absolute;right:2px;bottom:0;font-size:11px;font-weight:900;text-shadow:1px 1px #000}
+.slot .number{position:absolute;left:3px;top:1px;color:#cbd2c4;font-size:9px}
+.hint{position:absolute;bottom:88px;left:12px;color:#e7ebdd;background:#1b2821c9;border:1px solid #61715f;padding:5px 8px;font-size:11px;pointer-events:none}
+#command-panel{display:none;position:absolute;z-index:8;bottom:91px;left:50%;transform:translateX(-50%);width:min(740px,94vw);background:#15211fee;border:1px solid #82917c;padding:10px;box-shadow:var(--shadow)}
+#command-log{max-height:125px;overflow:auto;font:12px/1.5 Consolas,monospace;color:#d6e2ce;margin-bottom:7px;white-space:pre-wrap}
+.command-line{display:flex;gap:6px}.command-line input{flex:1;min-width:0;background:#0d1712;border:1px solid #71816d;padding:9px;color:white;font:14px Consolas,monospace}
+.command-line button{padding:8px 14px;background:#526d42;border:1px solid #94aa7c;font-weight:800}
+#toast{position:absolute;z-index:20;left:50%;top:64px;transform:translate(-50%,-10px);opacity:0;pointer-events:none;background:#18251fee;border:1px solid #83916f;padding:9px 14px;box-shadow:var(--shadow);font-size:13px;transition:.2s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.modal-backdrop{position:absolute;z-index:30;inset:0;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto}
+.modal{width:min(760px,96vw);max-height:min(88vh,850px);overflow:auto;background:linear-gradient(145deg,#29372f,#1b2621);border:2px solid #87947c;box-shadow:0 18px 70px #000b;padding:0 0 16px}
+.modal-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 18px;background:#35483a;border-bottom:1px solid #87947c}
+.modal-head h2{font-size:18px;margin:0;flex:1}.close-btn{width:30px;height:30px;background:#536357;border:1px solid #a1ad9b;font-size:19px}
+.modal-content{padding:18px}.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:#ced9c8;font-weight:800}
+.field input,.field select{background:#121c17;border:1px solid #6b7c68;color:#fff;padding:10px;min-width:0}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px;flex-wrap:wrap}
+.world-list{display:flex;flex-direction:column;gap:9px}.world-row{display:flex;align-items:center;gap:12px;padding:12px;background:#34433a;border:1px solid #657866}
+.world-thumb{width:64px;height:48px;flex:none;border:1px solid #9aa58b;background:linear-gradient(#8fc1dc 0 55%,#70a04b 55% 66%,#815b39 66%);position:relative;overflow:hidden}
+.world-thumb:after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(90deg,#6a4d35 0 7px,#795a3b 7px 14px)}
+.world-info{flex:1;min-width:0}.world-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.world-info small{display:block;color:#c0cbbd;margin-top:4px;font-size:11px}
+.world-row .row-actions{display:flex;gap:5px}.small-btn{background:#536b48;border:1px solid #8da17a;padding:7px 9px;font-size:11px;font-weight:800}.small-btn.alt{background:#505e55}
+.rule-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:13px}.tab-btn{background:#3a4a40;padding:8px 11px;border:1px solid #687969;font-size:12px}.tab-btn.active{background:#779651;color:#fff}
+.rule-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rule-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#18251f;padding:10px;border:1px solid #435347}.rule-item strong{font-size:12px}.rule-item small{display:block;font-size:10px;color:#aeb9aa;margin-top:3px}
+.switch{position:relative;width:39px;height:22px;flex:none;background:#59635b;border:1px solid #829085;border-radius:2px;cursor:pointer}.switch:after{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#d4d9cc;transition:.15s}.switch.on{background:#648c46}.switch.on:after{left:20px;background:#fff}
+.plugin-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}.plugin-card{background:#1b2821;border:1px solid #536552;padding:12px;display:flex;flex-direction:column;gap:7px}.plugin-card strong{font-size:13px}.plugin-card p{font-size:11px;line-height:1.5;color:#bdc9b9;margin:0;flex:1}.plugin-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.inventory-grid{display:grid;grid-template-columns:repeat(9,minmax(30px,1fr));gap:4px;margin:10px 0}.inv-cell{height:48px;background:#38463e;border:2px solid #7d8b7b;display:grid;place-items:center;position:relative}.inv-cell img{width:30px;height:30px;image-rendering:pixelated}.inv-cell small{position:absolute;right:2px;bottom:0;font-size:10px;text-shadow:1px 1px #000}
+#crosshair{display:none}
+.empty{padding:24px;text-align:center;border:1px dashed #667663;color:#bdc9b9;font-size:13px}
+@media(max-width:720px){.menu-wrap{grid-template-columns:1fr;gap:18px;max-width:430px}.brand{text-align:center}.brand-note{display:none}.menu-actions{padding:14px}.brand-sub{margin-bottom:0}.game-title{font-size:11px}.top-btn{padding:7px;font-size:10px}.slot{width:35px;height:35px}.slot img{width:23px;height:23px}.hud{height:76px}.stage{inset-bottom:76px}.form-grid,.rule-list,.plugin-list{grid-template-columns:1fr}.world-row{flex-wrap:wrap}.world-row .row-actions{width:100%;justify-content:flex-end}.hint{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="menu">
+    <canvas id="menu-art"></canvas>
+    <div class="menu-wrap">
+      <div class="brand">
+        <div class="brand-mark">MINECRAFT<span>2D</span></div>
+        <div class="brand-sub">BLOCK WORLD EXPERIMENT</div>
+        <p class="brand-note">建立自己的方塊世界。探索地表與地下、收集資源、製作物品，並依照自己的方式調整世界規則。</p>
+      </div>
+      <div class="menu-actions">
+        <h2>主選單</h2>
+        <button class="mc-btn" id="btn-single">單人遊戲</button>
+        <button class="mc-btn secondary" id="btn-plugins">外掛管理</button>
+        <button class="mc-btn secondary" id="btn-settings">遊戲設定</button>
+        <button class="mc-btn secondary" id="btn-import-world">匯入世界存檔</button>
+        <input id="world-file" type="file" accept=".m2world,.json" hidden>
+        <div class="muted">實驗版本 · 單人遊戲 · 本機存檔</div>
+      </div>
+    </div>
+    <div class="menu-foot">MINECRAFT2D · LOCAL EXPERIMENT BUILD</div>
+  </section>
+
+  <section id="game">
+    <header class="game-top">
+      <div class="game-title" id="game-world-title">世界</div>
+      <div class="top-actions">
+        <button class="top-btn" id="btn-save">儲存</button>
+        <button class="top-btn" id="btn-rules">世界規則</button>
+        <button class="top-btn" id="btn-game-plugins">外掛</button>
+        <button class="top-btn" id="btn-pause">暫停</button>
+      </div>
+    </header>
+    <div id="stage">
+      <canvas id="world-canvas" width="960" height="540"></canvas>
+      <div class="hint">A / D 移動　Space 跳躍　左鍵挖掘　右鍵放置　E 背包　T 指令</div>
+    </div>
+    <div class="hud">
+      <div class="status-row"><span class="hearts" id="hearts">♥ ♥ ♥ ♥ ♥</span><span class="food" id="food">● ● ● ● ●</span><span class="xp" id="level">Lv 1</span></div>
+      <div class="hotbar" id="hotbar"></div>
+    </div>
+    <div id="command-panel">
+      <div id="command-log">輸入 /help 查看可用指令。</div>
+      <div class="command-line"><input id="command-input" autocomplete="off" spellcheck="false" placeholder="/ 指令..."><button id="command-send">執行</button></div>
+    </div>
+  </section>
+  <div id="toast"></div>
+  <div id="modal-root"></div>
+</div>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const TILE=32, CHUNK=16, WORLD_H=80, VIEW_W=960, VIEW_H=540;
+const DB_NAME="Minecraft2D_Local", DB_VERSION=1;
+let db=null, worlds=[], world=null, running=false, raf=0, lastFrame=0, autosaveTimer=0, toastTimer=0;
+let keys={}, mouse={x:0,y:0,left:false,right:false}, target={x:0,y:0};
+let camera={x:0,y:0}, texture={}, itemImages={}, gamePaused=false, commandOpen=false, activeRuleTab="玩家";
+let menuCanvas=$("menu-art"), menuCtx=menuCanvas.getContext("2d"), canvas=$("world-canvas"), ctx=canvas.getContext("2d");
+const ITEMS={
+ grass:{name:"草方塊",block:1},dirt:{name:"泥土",block:2},stone:{name:"石頭",block:3},sand:{name:"沙子",block:5},wood:{name:"橡木原木",block:6},leaves:{name:"橡木樹葉",block:7},chest:{name:"箱子",block:8},crafting:{name:"工作台",block:9},coal:{name:"煤礦",block:10},iron:{name:"鐵礦",block:11},planks:{name:"木材",block:13},bread:{name:"麵包"},pickaxe:{name:"木鎬"},torch:{name:"火把",block:14}
+};
+const BLOCKS={0:{name:"空氣",solid:false,drop:null},1:{name:"草方塊",solid:true,drop:"grass"},2:{name:"泥土",solid:true,drop:"dirt"},3:{name:"石頭",solid:true,drop:"stone"},4:{name:"基岩",solid:true,drop:null},5:{name:"沙子",solid:true,drop:"sand"},6:{name:"橡木原木",solid:true,drop:"wood"},7:{name:"橡木樹葉",solid:true,drop:"leaves"},8:{name:"箱子",solid:true,drop:"chest"},9:{name:"工作台",solid:true,drop:"crafting"},10:{name:"煤礦",solid:true,drop:"coal"},11:{name:"鐵礦",solid:true,drop:"iron"},12:{name:"水",solid:false,drop:null},13:{name:"木材",solid:true,drop:"planks"},14:{name:"火把",solid:false,drop:"torch"},15:{name:"雪地草方塊",solid:true,drop:"grass"},16:{name:"冰",solid:true,drop:"stone"}};
+const RULES=[
+{key:"doDaylightCycle",name:"日夜循環",desc:"時間是否持續流動",group:"世界"},
+{key:"doWeatherCycle",name:"天氣循環",desc:"天氣是否自動變化",group:"世界"},
+{key:"showCoordinates",name:"顯示座標",desc:"在畫面顯示玩家位置",group:"世界"},
+{key:"doMobSpawning",name:"生物生成",desc:"是否生成自然生物",group:"生物"},
+{key:"nightMobSpawning",name:"夜間禁止怪物生成",desc:"夜晚不生成敵對生物",group:"生物"},
+{key:"mobGriefing",name:"生物破壞方塊",desc:"生物能否改變或破壞地形",group:"生物"},
+{key:"doMobLoot",name:"生物掉落物",desc:"生物死亡時是否掉落物品",group:"生物"},
+{key:"doTileDrops",name:"方塊掉落物",desc:"挖掘方塊是否產生掉落物",group:"生物"},
+{key:"creeperExplodes",name:"苦力怕爆炸",desc:"苦力怕是否能引爆",group:"生物"},
+{key:"keepInventory",name:"死亡保留物品",desc:"死亡後是否保留背包",group:"玩家"},
+{key:"naturalRegeneration",name:"自然回血",desc:"飽食度足夠時自動恢復生命",group:"玩家"},
+{key:"drowningDamage",name:"溺水傷害",desc:"玩家是否會受到溺水傷害",group:"玩家"},
+{key:"fallDamage",name:"墜落傷害",desc:"玩家是否會受到墜落傷害",group:"玩家"},
+{key:"fireDamage",name:"火焰傷害",desc:"玩家是否會受到火焰傷害",group:"玩家"},
+{key:"freezeDamage",name:"冰凍傷害",desc:"玩家是否會受到冰凍傷害",group:"玩家"},
+{key:"doFireTick",name:"火焰蔓延",desc:"火焰是否會蔓延與熄滅",group:"環境"},
+{key:"tntExplodes",name:"TNT 爆炸",desc:"TNT 是否會爆炸",group:"環境"},
+{key:"respawnBlocksExplode",name:"重生方塊爆炸",desc:"錯誤維度使用重生方塊時是否爆炸",group:"環境"},
+{key:"randomTickSpeed",name:"隨機刻速度",desc:"植物生長等隨機更新速度（0–100）",group:"進階",type:"number"},
+{key:"commandBlockOutput",name:"指令方塊輸出",desc:"指令方塊是否輸出訊息",group:"進階"},
+{key:"sendCommandFeedback",name:"指令回饋",desc:"執行指令後顯示結果",group:"進階"},
+{key:"showDeathMessages",name:"顯示死亡訊息",desc:"顯示玩家死亡訊息",group:"進階"},
+{key:"doImmediateRespawn",name:"立即重生",desc:"死亡後不顯示死亡畫面",group:"進階"}
+];
+const DEFAULT_RULES={doDaylightCycle:true,doWeatherCycle:true,showCoordinates:true,doMobSpawning:true,nightMobSpawning:false,mobGriefing:true,doMobLoot:true,doTileDrops:true,creeperExplodes:true,keepInventory:false,naturalRegeneration:true,drowningDamage:true,fallDamage:true,fireDamage:true,freezeDamage:true,doFireTick:true,tntExplodes:true,respawnBlocksExplode:true,randomTickSpeed:3,commandBlockOutput:true,sendCommandFeedback:true,showDeathMessages:true,doImmediateRespawn:false};
+const BUILTIN_PLUGINS=[
+{id:"storage_chest",name:"儲物箱",desc:"加入可放置、可保存內容物的箱子。",rules:{},core:true},
+{id:"night_safe",name:"夜間安全",desc:"夜晚停止生成敵對怪物，保留日間生物生成。",rules:{nightMobSpawning:true}},
+{id:"creeper_safe",name:"苦力怕和平",desc:"苦力怕不會引爆，仍會出現但不會造成爆炸。",rules:{creeperExplodes:false}},
+{id:"terrain_guard",name:"地形保護",desc:"生物不會破壞方塊，爆炸不會破壞地形。",rules:{mobGriefing:false}},
+{id:"keep_items",name:"死亡不掉落",desc:"死亡後保留背包物品。",rules:{keepInventory:true}},
+{id:"eternal_day",name:"永久白天",desc:"固定在白天，停止日夜循環。",rules:{doDaylightCycle:false}},
+{id:"clear_skies",name:"晴空萬里",desc:"停止天氣變化，並維持晴天。",rules:{doWeatherCycle:false}},
+{id:"peaceful_builder",name:"建築和平模式",desc:"停止敵對生物生成，適合專心建造。",rules:{doMobSpawning:false}}
+];
+function hashString(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function hash2(seed,x,y){let h=(seed^Math.imul(x|0,374761393)^Math.imul(y|0,668265263))>>>0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295}
+function lerp(a,b,t){return a+(b-a)*t}
+function smooth(t){return t*t*(3-2*t)}
+function noise1(seed,x,scale){let p=x/scale,i=Math.floor(p),f=smooth(p-i);return lerp(hash2(seed,i,17),hash2(seed,i+1,17),f)}
+function surfaceAt(wx,w){if(w.worldType==="flat")return 35;let s=w.seedHash;let n=noise1(s,wx,95)*.55+noise1(s^0x9e3779b9,wx,27)*.3+noise1(s^0x85ebca6b,wx,8)*.15;return Math.max(18,Math.min(51,Math.floor(24+n*25)))}
+function biomeAt(wx,w){let v=noise1(w.seedHash^0x51ed270b,wx,260);if(v<.22)return"snow";if(v>.76)return"desert";if(v>.60)return"forest";return"plains"}
+function createChunk(cx,w){let arr=new Uint8Array(CHUNK*WORLD_H);for(let lx=0;lx<CHUNK;lx++){let wx=cx*CHUNK+lx,surf=surfaceAt(wx,w),biome=biomeAt(wx,w);for(let y=0;y<WORLD_H;y++){let id=0;if(y===WORLD_H-1)id=4;else if(y<surf)id=0;else if(y===surf)id=biome==="desert"?5:biome==="snow"?15:1;else if(y<surf+4)id=biome==="desert"?5:2;else id=3;
+if(y>surf+5&&y<WORLD_H-4&&w.worldType!=="flat"){let cave=hash2(w.seedHash,wx*3+Math.floor(y/3),y*5);if(cave>.84&&hash2(w.seedHash,wx+2,y+9)>.30)id=0;}
+if(id===3&&y>surf+7){let ore=hash2(w.seedHash^0x6d2b79f5,wx,y);if(ore>.991)id=10;else if(ore>.981)id=11;}
+if(y===40&&surf>40&&biome!=="desert")id=12;
+if(y>40&&y<surf&&surf>40&&biome!=="desert")id=12;
+arr[y*CHUNK+lx]=id;
+}
+}
+if(w.worldType!=="flat"){for(let lx=0;lx<CHUNK;lx++){let wx=cx*CHUNK+lx,surf=surfaceAt(wx,w),b=biomeAt(wx,w);if(b==="forest"||b==="plains"){if(hash2(w.seedHash,wx,991)>.982&&surf>20&&surf<48){let tall=3+Math.floor(hash2(w.seedHash,wx,992)*3);for(let t=1;t<=tall;t++){let y=surf-t;if(y>=0)arr[y*CHUNK+lx]=6;}let top=surf-tall;for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=1;dy++){let x2=lx+dx,y2=top+dy;if(x2>=0&&x2<CHUNK&&y2>=0&&y2<WORLD_H&&Math.abs(dx)+Math.abs(dy)<5&&arr[y2*CHUNK+x2]===0)arr[y2*CHUNK+x2]=7;}}}}
+}
+return arr}
+function getBase(wx,wy,w){if(wy<0)return 0;if(wy>=WORLD_H)return 4;let cx=Math.floor(wx/CHUNK),lx=((wx%CHUNK)+CHUNK)%CHUNK;if(!w.chunks.has(cx))w.chunks.set(cx,createChunk(cx,w));return w.chunks.get(cx)[wy*CHUNK+lx]||0}
+function keyXY(x,y){return x+","+y}
+function getBlock(x,y,w=world){let k=keyXY(x,y);if(Object.prototype.hasOwnProperty.call(w.edits,k))return w.edits[k];return getBase(x,y,w)}
+function setBlock(x,y,id,w=world){w.edits[keyXY(x,y)]=id;if(id!==0&&id!==8)delete w.chests[keyXY(x,y)]}
+function hashSeed(seed){return hashString(String(seed||""))}
+function newSeed(){return String(Math.floor(Math.random()*900000000000000)+100000000000000)}
+function defaultInventory(mode){let a=Array.from({length:36},()=>null);if(mode==="creative"){let ids=["grass","dirt","stone","sand","wood","leaves","chest","crafting","coal","iron","planks","torch"];ids.forEach((id,i)=>a[i]={id,count:64});}else{a[0]={id:"torch",count:12};a[1]={id:"bread",count:5};}return a}
+function runtimeWorld(data){return Object.assign({},data,{seedHash:hashSeed(data.seed),chunks:new Map(),player:Object.assign({x:0,y:0,vx:0,vy:0,onGround:false,health:20,food:20,selected:0,dir:1,walk:0,invuln:0,level:1},data.player||{}),inventory:Array.isArray(data.inventory)?data.inventory:defaultInventory(data.mode),mobs:Array.isArray(data.mobs)?data.mobs:[],edits:data.edits||{},chests:data.chests||{},rules:Object.assign({},DEFAULT_RULES,data.rules||{}),plugins:Object.assign({},data.plugins||{})})}
+function serialWorld(w){return {id:w.id,name:w.name,seed:w.seed,mode:w.mode,difficulty:w.difficulty,worldType:w.worldType,createdAt:w.createdAt,updatedAt:Date.now(),edits:w.edits,chests:w.chests,inventory:w.inventory,player:w.player,mobs:w.mobs,rules:w.rules,plugins:w.plugins,time:w.time,weather:w.weather,spawn:w.spawn,experience:w.experience||0}}
+function openDB(){return new Promise(resolve=>{if(!("indexedDB"in window)){resolve(null);return}let req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{let d=req.result;if(!d.objectStoreNames.contains("worlds"))d.createObjectStore("worlds",{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null)})}
+async function dbAll(){if(db){return new Promise(resolve=>{let r=db.transaction("worlds","readonly").objectStore("worlds").getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>resolve([])})}try{return JSON.parse(localStorage.getItem("m2d_worlds")||"[]")}catch(e){return[]}}
+async function dbPut(v){if(db){return new Promise((resolve,reject)=>{let t=db.transaction("worlds","readwrite");t.objectStore("worlds").put(v);t.oncomplete=()=>resolve(true);t.onerror=()=>reject(t.error)})}let a=await dbAll(),i=a.findIndex(x=>x.id===v.id);if(i>=0)a[i]=v;else a.push(v);localStorage.setItem("m2d_worlds",JSON.stringify(a));return true}
+async function dbDelete(id){if(db){return new Promise(resolve=>{let t=db.transaction("worlds","readwrite");t.objectStore("worlds").delete(id);t.oncomplete=()=>resolve(true);t.onerror=()=>resolve(false)})}let a=(await dbAll()).filter(x=>x.id!==id);localStorage.setItem("m2d_worlds",JSON.stringify(a));return true}
+function toast(s){let el=$("toast");el.textContent=s;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2100)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function modal(title,html){let root=$("modal-root");root.innerHTML="";let back=document.createElement("div");back.className="modal-backdrop";back.innerHTML='<div class="modal"><div class="modal-head"><h2>'+esc(title)+'</h2><button class="close-btn" aria-label="關閉">×</button></div><div class="modal-content">'+html+'</div></div>';root.appendChild(back);back.querySelector(".close-btn").onclick=closeModal;back.addEventListener("click",e=>{if(e.target===back)closeModal()});return back}
+function closeModal(){$("modal-root").innerHTML=""}
+function drawMenu(){let w=menuCanvas.clientWidth||innerWidth,h=menuCanvas.clientHeight||innerHeight,dpr=Math.min(devicePixelRatio||1,2);menuCanvas.width=w*dpr;menuCanvas.height=h*dpr;menuCtx.setTransform(dpr,0,0,dpr,0,0);menuCtx.clearRect(0,0,w,h);let g=menuCtx.createLinearGradient(0,0,0,h);g.addColorStop(0,"#83b4d2");g.addColorStop(.65,"#d1d2a1");g.addColorStop(1,"#526a45");menuCtx.fillStyle=g;menuCtx.fillRect(0,0,w,h);menuCtx.fillStyle="#f4e6a2";menuCtx.fillRect(w*.76,h*.14,44,44);for(let layer=0;layer<3;layer++){let base=h*(.42+layer*.12);menuCtx.fillStyle=["#789875","#587951","#3c603c"][layer];menuCtx.beginPath();menuCtx.moveTo(0,h);menuCtx.lineTo(0,base);for(let x=0;x<=w+40;x+=40){let y=base+Math.sin(x*.009+layer*2)*35+Math.sin(x*.021)*14;menuCtx.lineTo(x,y)}menuCtx.lineTo(w,h);menuCtx.closePath();menuCtx.fill()}let block=24;for(let x=0;x<w;x+=block){let top=h*.69+Math.sin(x*.018)*18;menuCtx.fillStyle="#6c9b45";menuCtx.fillRect(x,top,block,block*.36);menuCtx.fillStyle="#73543a";menuCtx.fillRect(x,top+block*.36,block,block);menuCtx.fillStyle="#5d7f3d";menuCtx.fillRect(x,top,block,4)}for(let i=0;i<8;i++){let x=(i*137+60)%w,y=h*.49+(i%3)*35;menuCtx.fillStyle="#3d5939";menuCtx.fillRect(x,y,12,42);menuCtx.fillRect(x-12,y-17,36,25);}}
+window.addEventListener("resize",()=>{drawMenu();if(world)resizeCanvas()});
+function makeTexture(id,base,spots,style){let c=document.createElement("canvas");c.width=16;c.height=16;let x=c.getContext("2d");x.fillStyle=base;x.fillRect(0,0,16,16);let seed=id*913;for(let i=0;i<55;i++){let rx=Math.floor(hash2(seed,i,3)*16),ry=Math.floor(hash2(seed,i,9)*16);x.fillStyle=spots[Math.floor(hash2(seed,i,5)*spots.length)];x.fillRect(rx,ry,1+(i%4===0?1:0),1+(i%7===0?1:0))}
+if(style==="grass"){x.fillStyle="#4c7a31";x.fillRect(0,0,16,3);x.fillStyle="#86b84c";for(let i=0;i<6;i++)x.fillRect(i*3,3,1,2)}
+if(style==="wood"){x.fillStyle="#573b26";x.fillRect(2,0,2,16);x.fillRect(11,0,2,16);x.fillStyle="#b4814b";x.fillRect(5,0,1,16)}
+if(style==="leaves"){x.fillStyle="#37692f";for(let i=0;i<7;i++)x.fillRect((i*7)%15,(i*5)%14,3,2)}
+if(style==="chest"){x.fillStyle="#613d20";x.fillRect(1,1,14,14);x.fillStyle="#b87a36";x.fillRect(2,3,12,9);x.fillStyle="#e3bd65";x.fillRect(2,7,12,2);x.fillStyle="#e5d18b";x.fillRect(7,7,2,3);x.fillStyle="#66421e";x.fillRect(0,0,16,1)}
+if(style==="craft"){x.fillStyle="#9a6b3d";x.fillRect(0,0,16,5);x.fillStyle="#5f4026";for(let y=7;y<16;y+=4){x.fillRect(0,y,16,1)}}
+if(style==="water"){x.fillStyle="#4b9bc6";for(let y=2;y<16;y+=5)x.fillRect((y*3)%8,y,7,1)}
+if(style==="torch"){x.clearRect(0,0,16,16);x.fillStyle="#704625";x.fillRect(7,6,2,10);x.fillStyle="#f1c451";x.fillRect(6,1,4,6);x.fillStyle="#ffed9b";x.fillRect(7,2,2,3)}
+return c}
+function initTextures(){texture[1]=makeTexture(1,"#72a845",["#527f35","#8cbd50","#6b9b3d"],"grass");texture[2]=makeTexture(2,"#865d3a",["#67472e","#9a7047","#785033"]);texture[3]=makeTexture(3,"#777b7a",["#5c6262","#969998","#686d6d","#a6aaa6"]);texture[4]=makeTexture(4,"#292d30",["#474c4e","#1b2022"]);texture[5]=makeTexture(5,"#d8c58a",["#c5b47b","#eee0a8","#bba76d"]);texture[6]=makeTexture(6,"#8e6137",["#6d482b","#aa7847","#c08a4c"],"wood");texture[7]=makeTexture(7,"#477b35",["#2f642c","#6c9d43","#83ad4a"],"leaves");texture[8]=makeTexture(8,"#9b6834",["#784a27","#bf8544"],"chest");texture[9]=makeTexture(9,"#a47b4c",["#79552f","#d1a36b"],"craft");texture[10]=makeTexture(10,"#777b7a",["#202427","#171a1c","#a1a4a0"]);texture[11]=makeTexture(11,"#777b7a",["#b98d6d","#d4b58c","#99684c"]);texture[12]=makeTexture(12,"#4e9cc7",["#79c1dc","#317eaf","#91d1df"],"water");texture[13]=makeTexture(13,"#ad8051",["#8b623a","#d0a06a"],"wood");texture[14]=makeTexture(14,"#8a653e",["#f4c75e","#fff0a2"],"torch");texture[15]=makeTexture(15,"#e0e2d2",["#f5f5ed","#aab7aa","#c4d0c3"],"grass");texture[16]=makeTexture(16,"#9dc4ce",["#d8eef0","#75a9ba","#b5d9dc"]);for(let id in texture)itemImages[id]=texture[id].toDataURL()}
+function itemBlock(id){return ITEMS[id]&&ITEMS[id].block||0}
+function inventoryAdd(id,count=1){let inv=world.inventory;for(let i=0;i<inv.length&&count>0;i++){if(inv[i]&&inv[i].id===id&&inv[i].count<64){let n=Math.min(64-inv[i].count,count);inv[i].count+=n;count-=n}}for(let i=0;i<inv.length&&count>0;i++){if(!inv[i]){let n=Math.min(64,count);inv[i]={id,count:n};count-=n}}if(count>0)toast("背包已滿，部分物品無法拾取");renderHotbar()}
+function inventoryTake(index,count=1){let s=world.inventory[index];if(!s||s.count<count)return false;s.count-=count;if(s.count<=0)world.inventory[index]=null;renderHotbar();return true}
+function renderHotbar(){let el=$("hotbar");if(!world){el.innerHTML="";return}el.innerHTML="";for(let i=0;i<9;i++){let s=world.inventory[i],d=document.createElement("div");d.className="slot"+(world.player.selected===i?" selected":"");d.title=s?(ITEMS[s.id]?.name||s.id):"空格";d.innerHTML='<span class="number">'+(i+1)+'</span>'+(s&&itemBlock(s.id)?'<img src="'+itemImages[itemBlock(s.id)]+'">':s&&s.id==="bread"?'<span>🍞</span>':s&&s.id==="pickaxe"?'<span>⛏</span>':'')+(s?'<span class="count">'+s.count+'</span>':'');d.onclick=()=>{world.player.selected=i;renderHotbar()};el.appendChild(d)}}
+function showWorldMenu(){worlds=worlds||[];renderWorldList()}
+async function refreshWorlds(){worlds=(await dbAll()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));renderWorldList()}
+function renderWorldList(){let html='<div class="muted" style="margin-bottom:12px">世界存檔保存在這台裝置的瀏覽器 IndexedDB 中。清除瀏覽器網站資料可能會刪除存檔，建議定期匯出備份。</div><div class="modal-actions" style="justify-content:flex-start;margin:0 0 12px"><button class="mc-btn" id="create-world">建立新世界</button><button class="mc-btn secondary" id="import-world-modal">匯入存檔</button></div><div class="world-list" id="world-list"></div>';
+let m=modal("選擇世界",html);m.querySelector("#create-world").onclick=openCreateWorld;m.querySelector("#import-world-modal").onclick=()=>$("world-file").click();let list=m.querySelector("#world-list");if(!worlds.length){list.innerHTML='<div class="empty">尚未建立世界。建立第一個世界開始探索。</div>';return}
+worlds.forEach(data=>{let row=document.createElement("div");row.className="world-row";let date=data.updatedAt?new Date(data.updatedAt).toLocaleString():"尚未儲存";row.innerHTML='<div class="world-thumb"></div><div class="world-info"><strong>'+esc(data.name)+'</strong><small>種子碼：'+esc(data.seed)+'　·　'+esc(modeName(data.mode))+'　·　'+esc(data.difficulty)+'　·　'+date+'</small></div><div class="row-actions"><button class="small-btn" data-action="play">進入</button><button class="small-btn alt" data-action="export">匯出</button><button class="small-btn alt" data-action="delete">刪除</button></div>';row.querySelector('[data-action="play"]').onclick=()=>loadWorld(data.id);row.querySelector('[data-action="export"]').onclick=()=>exportWorld(data);row.querySelector('[data-action="delete"]').onclick=async()=>{if(confirm("確定永久刪除世界「"+data.name+"」？")){await dbDelete(data.id);await refreshWorlds();toast("世界已刪除")}};list.appendChild(row)})}
+function modeName(m){return m==="creative"?"創造模式":m==="adventure"?"冒險模式":"生存模式"}
+function openCreateWorld(){let html='<form id="world-form"><div class="form-grid"><div class="field full"><label>世界名稱</label><input name="name" maxlength="32" value="我的世界" required></div><div class="field"><label>種子碼（Seed）</label><input name="seed" id="seed-input" value="'+newSeed()+'" maxlength="64"></div><div class="field" style="justify-content:flex-end"><button type="button" class="small-btn" id="random-seed">隨機種子碼</button></div><div class="field"><label>遊戲模式</label><select name="mode"><option value="survival">生存模式</option><option value="creative">創造模式</option><option value="adventure">冒險模式</option></select></div><div class="field"><label>難度</label><select name="difficulty"><option>普通</option><option>和平</option><option>簡單</option><option>困難</option></select></div><div class="field"><label>世界類型</label><select name="worldType"><option value="default">預設世界</option><option value="flat">平坦世界</option></select></div><div class="field"><label>允許指令</label><select name="cheats"><option value="yes">開啟</option><option value="no">關閉</option></select></div></div><p class="muted">相同種子碼與相同世界生成版本會產生相同的基礎地形。世界建立後仍可透過世界規則修改玩法。</p><div class="modal-actions"><button type="button" class="mc-btn secondary" id="cancel-create">取消</button><button class="mc-btn gold" type="submit">建立世界並遊玩</button></div></form>';
+let m=modal("建立新世界",html);m.querySelector("#random-seed").onclick=()=>m.querySelector("#seed-input").value=newSeed();m.querySelector("#cancel-create").onclick=closeModal;m.querySelector("#world-form").onsubmit=async e=>{e.preventDefault();let f=new FormData(e.currentTarget),seed=String(f.get("seed")||newSeed()).trim();if(!seed)seed=newSeed();let data={id:"w_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7),name:String(f.get("name")||"我的世界").trim(),seed,mode:f.get("mode"),difficulty:f.get("difficulty"),worldType:f.get("worldType"),createdAt:Date.now(),updatedAt:Date.now(),edits:{},chests:{},inventory:defaultInventory(f.get("mode")),player:{health:20,food:20,selected:0},mobs:[],rules:Object.assign({},DEFAULT_RULES),plugins:{storage_chest:true},time:1000,weather:"clear",spawn:null,cheats:f.get("cheats")==="yes"};let rw=runtimeWorld(data);let sx=4,sy=surfaceAt(sx,rw);rw.player.x=sx*TILE;rw.player.y=(sy-2)*TILE;rw.spawn={x:rw.player.x,y:rw.player.y};await dbPut(serialWorld(rw));closeModal();enterWorld(rw);toast("世界已建立")}}
+async function loadWorld(id){let data=(await dbAll()).find(x=>x.id===id);if(!data){toast("找不到世界存檔");return}closeModal();enterWorld(runtimeWorld(data))}
+function exportWorld(data){let blob=new Blob([JSON.stringify({format:"Minecraft2DWorld",version:1,world:data},null,2)],{type:"application/json"});downloadBlob(blob,(data.name||"world")+".m2world")}
+function downloadBlob(blob,name){let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+$("world-file").addEventListener("change",async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text()),data=obj.world||obj;if(!data.id||!data.seed||!data.name)throw new Error("不是有效的 Minecraft2D 世界檔");data.id="import_"+Date.now()+"_"+Math.random().toString(36).slice(2,6);data.updatedAt=Date.now();await dbPut(data);await refreshWorlds();toast("世界存檔已匯入")}catch(err){toast("匯入失敗："+err.message)}e.target.value=""});
+function enterWorld(w){world=w;gamePaused=false;running=true;$("menu").style.display="none";$("game").style.display="block";$("game-world-title").textContent=w.name+" · "+w.seed;$("command-panel").style.display="none";commandOpen=false;renderHotbar();resizeCanvas();if(!world.player||!Number.isFinite(world.player.x)){world.player={x:4*TILE,y:20*TILE,vx:0,vy:0,health:20,food:20,selected:0}}if(world.player.y===0){world.player.y=(surfaceAt(4,world)-2)*TILE}if(world.player.x===0&&world.spawn){world.player.x=world.spawn.x;world.player.y=world.spawn.y}camera.x=world.player.x-VIEW_W/2;camera.y=world.player.y-VIEW_H/2;lastFrame=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);clearInterval(autosaveTimer);autosaveTimer=setInterval(()=>{if(world&&running)saveWorld(true)},15000)}
+function resizeCanvas(){let dpr=Math.min(devicePixelRatio||1,2),r=$("stage").getBoundingClientRect();canvas.width=Math.max(1,Math.floor(r.width*dpr));canvas.height=Math.max(1,Math.floor(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false}
+async function saveWorld(silent=false){if(!world)return;try{let data=serialWorld(world);await dbPut(data);if(!silent)toast("世界已儲存");$("btn-save").textContent="已儲存";setTimeout(()=>$("btn-save").textContent="儲存",1100)}catch(e){toast("儲存失敗，請匯出世界備份")}}
+function backToMenu(){if(world)saveWorld(true);running=false;cancelAnimationFrame(raf);clearInterval(autosaveTimer);$("game").style.display="none";$("menu").style.display="grid";world=null;closeModal();drawMenu()}
+function playerSolid(px,py){let l=Math.floor(px/TILE),r=Math.floor((px+19)/TILE),t=Math.floor(py/TILE),b=Math.floor((py+29)/TILE);for(let y=t;y<=b;y++)for(let x=l;x<=r;x++)if(BLOCKS[getBlock(x,y)].solid)return true;return false}
+function collidesRect(x,y,w,h){let l=Math.floor(x/TILE),r=Math.floor((x+w-1)/TILE),t=Math.floor(y/TILE),b=Math.floor((y+h-1)/TILE);for(let yy=t;yy<=b;yy++)for(let xx=l;xx<=r;xx++)if(BLOCKS[getBlock(xx,yy)].solid)return true;return false}
+function updatePlayer(dt){let p=world.player,spd=world.mode==="creative"?190:145;let left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;let move=(right?1:0)-(left?1:0);p.vx=move*spd;if(move)p.dir=move;p.walk+=Math.abs(p.vx)*dt*.035;
+if(world.mode==="creative"&&keys.Space){p.vy=-spd}else{if(keys.Space&&p.onGround){p.vy=-330;p.onGround=false}p.vy=Math.min(650,p.vy+850*dt)}
+let nx=p.x+p.vx*dt;if(!collidesRect(nx,p.y,20,30))p.x=nx;else p.vx=0;
+let ny=p.y+p.vy*dt;if(!collidesRect(p.x,ny,20,30)){p.y=ny;p.onGround=false}else{if(p.vy>0){p.onGround=true;p.vy=0;while(collidesRect(p.x,p.y+1,20,30))p.y-=1}else p.vy=0}
+if(p.y>WORLD_H*TILE+100){damagePlayer(20)}if(p.invuln>0)p.invuln-=dt;
+if(world.rules.naturalRegeneration&&p.food>15&&p.health<20&&Math.random()<dt*.4)p.health=Math.min(20,p.health+1);
+if(world.mode!=="creative"&&Math.random()<dt*.025&&p.food>0)p.food=Math.max(0,p.food-1);
+}
+function damagePlayer(n){let p=world.player;if(world.mode==="creative"||p.invuln>0)return;p.health=Math.max(0,p.health-n);p.invuln=1.1;updateStatus();if(p.health<=0){if(!world.rules.keepInventory)world.inventory=defaultInventory("survival");p.health=20;p.food=10;p.x=world.spawn?.x||4*TILE;p.y=world.spawn?.y||10*TILE;p.vx=p.vy=0;toast("你死亡了，已在重生點重生")}}
+function updateStatus(){$("hearts").textContent="♥ ".repeat(Math.max(0,Math.ceil(world.player.health/4)))+"♡ ".repeat(Math.max(0,5-Math.ceil(world.player.health/4)));$("food").textContent="● ".repeat(Math.ceil(world.player.food/4))+"○ ".repeat(5-Math.ceil(world.player.food/4));$("level").textContent="Lv "+(world.player.level||1);if(world.rules.showCoordinates)$("game-world-title").textContent=world.name+" · "+world.seed+" · "+Math.floor(world.player.x/TILE)+", "+Math.floor(world.player.y/TILE)}
+function getSelected(){return world.inventory[world.player.selected]}
+function useMouse(){if(!world||gamePaused||commandOpen)return;let r=canvas.getBoundingClientRect(),sx=(mouse.x-r.left)/r.width*VIEW_W,sy=(mouse.y-r.top)/r.height*VIEW_H;let tx=Math.floor((sx+camera.x)/TILE),ty=Math.floor((sy+camera.y)/TILE);target={x:tx,y:ty};let dx=tx*TILE+16-(world.player.x+10),dy=ty*TILE+16-(world.player.y+14);if(Math.hypot(dx,dy)>TILE*5)return;
+if(mouse.left){let id=getBlock(tx,ty);if(id&&id!==4){let drop=BLOCKS[id].drop;setBlock(tx,ty,0);if(world.rules.doTileDrops&&drop)inventoryAdd(drop,1);mouse.left=false}}
+if(mouse.right){let id=getBlock(tx,ty);if(id===8){openChest(tx,ty);mouse.right=false;return}let s=getSelected();if(s&&itemBlock(s.id)&&itemBlock(s.id)!==0&&id===0){let b=itemBlock(s.id);if(!collidesRect(tx*TILE,ty*TILE,1,1)&&!((world.player.x+20>tx*TILE)&&(world.player.x<tx*TILE+TILE)&&(world.player.y+30>ty*TILE)&&(world.player.y<ty*TILE+TILE))){setBlock(tx,ty,b);inventoryTake(world.player.selected,1)}}else if(s&&s.id==="bread"&&world.player.food<20){world.player.food=Math.min(20,world.player.food+6);inventoryTake(world.player.selected,1)}mouse.right=false}
+}
+function drawPlayer(c,x,y,p){let frame=Math.floor(p.walk)%2, bob=p.onGround&&Math.abs(p.vx)>1?frame*2:0;c.save();if(p.invuln>0&&Math.floor(performance.now()/90)%2===0)c.globalAlpha=.45;
+c.fillStyle="#283b52";c.fillRect(x+3,y+13+bob,14,12);c.fillStyle="#b9845c";c.fillRect(x+4,y+1,12,12);c.fillStyle="#4b3025";c.fillRect(x+3,y,14,4);c.fillStyle="#222";c.fillRect(x+(p.dir>0?12:5),y+5,2,2);c.fillStyle="#36577e";c.fillRect(x+3,y+13+bob,14,11);c.fillStyle="#2a3442";c.fillRect(x+4,y+24+bob,5,6);c.fillRect(x+12,y+24+(frame?0:1),5,6);c.fillStyle="#c49a72";c.fillRect(x+(p.dir>0?16:0),y+14+bob,4,9);c.restore()}
+function drawMob(m){let x=m.x,y=m.y;ctx.save();if(m.type==="creeper"){ctx.fillStyle="#4b873b";ctx.fillRect(x+4,y+5,22,22);ctx.fillRect(x+8,y+1,14,8);ctx.fillStyle="#17351c";ctx.fillRect(x+8,y+9,4,5);ctx.fillRect(x+19,y+9,4,5);ctx.fillRect(x+12,y+16,8,5);ctx.fillRect(x+5,y+26,6,6);ctx.fillRect(x+20,y+26,6,6);if(m.fuse>0){ctx.fillStyle="#fff4a6";ctx.fillRect(x+2,y-5,26,3)}}else{ctx.fillStyle="#3f9450";ctx.fillRect(x+5,y+3,19,12);ctx.fillStyle="#405d92";ctx.fillRect(x+4,y+15,21,15);ctx.fillStyle="#b8b7a6";ctx.fillRect(x+8,y+8,3,3);ctx.fillRect(x+18,y+8,3,3);ctx.fillStyle="#333";ctx.fillRect(x+7,y+28,6,5);ctx.fillRect(x+18,y+28,6,5)}ctx.restore()}
+function spawnMob(){if(!world.rules.doMobSpawning||world.difficulty==="和平"||world.mobs.length>14)return;let night=world.time>12500||world.time<2300;if(world.rules.nightMobSpawning&&night)return;if(!night&&Math.random()>.015)return;let type=Math.random()<.34?"creeper":"zombie",dir=Math.random()<.5?-1:1,x=world.player.x+dir*(360+Math.random()*220),tx=Math.floor(x/TILE),sy=surfaceAt(tx,world);world.mobs.push({type,x:tx*TILE,y:(sy-1)*TILE,vx:0,health:type==="creeper"?20:20,fuse:0,age:0})}
+function updateMobs(dt){if(Math.random()<dt*.3)spawnMob();for(let i=world.mobs.length-1;i>=0;i--){let m=world.mobs[i];m.age=(m.age||0)+dt;if(m.x<world.player.x-1000||m.x>world.player.x+1000){world.mobs.splice(i,1);continue}let dx=world.player.x-m.x;if(m.type==="creeper"){if(Math.abs(dx)<52&&Math.abs(world.player.y-m.y)<48&&world.rules.creeperExplodes){m.fuse=(m.fuse||0)+dt;if(m.fuse>1.8){if(world.rules.mobGriefing){let cx=Math.floor((m.x+14)/TILE),cy=Math.floor((m.y+14)/TILE);for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++)if(xx*xx+yy*yy<7&&getBlock(cx+xx,cy+yy)!==4)setBlock(cx+xx,cy+yy,0)}if(Math.abs(dx)<100)damagePlayer(7);world.mobs.splice(i,1);continue}}else m.fuse=0;
+}else{if(Math.abs(dx)<250)m.x+=Math.sign(dx)*40*dt;if(Math.abs(dx)<22&&Math.abs(world.player.y-m.y)<32&&Math.random()<dt*.8)damagePlayer(2)}
+}}
+function renderFrame(){if(!world)return;let r=$("stage").getBoundingClientRect(),sw=r.width,sh=r.height;ctx.setTransform(Math.min(devicePixelRatio||1,2),0,0,Math.min(devicePixelRatio||1,2),0,0);ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,sw,sh);camera.x+=(world.player.x+10-sw/2-camera.x)*.12;camera.y+=(world.player.y+15-sh/2-camera.y)*.10;camera.y=Math.max(-40,Math.min(WORLD_H*TILE-sh+20,camera.y));
+let time=world.time||0,night=time>12500||time<2300,sky=ctx.createLinearGradient(0,0,0,sh);sky.addColorStop(0,night?"#101d39":"#75b9df");sky.addColorStop(.75,night?"#40536a":"#b9d8df");sky.addColorStop(1,night?"#263c45":"#e4d5a3");ctx.fillStyle=sky;ctx.fillRect(0,0,sw,sh);
+let sunX=sw*(.12+((time%24000)/24000)*.76),sunY=night?sh*.18:sh*.15;ctx.fillStyle=night?"#e4e8e0":"#f6e8a0";ctx.fillRect(sunX,sunY,25,25);
+for(let i=0;i<6;i++){let cx=((i*197-camera.x*.15)%(sw+180)+sw+180)%(sw+180)-80,cy=45+(i%3)*48;ctx.fillStyle=night?"#5b7180":"#ffffff80";ctx.fillRect(cx,cy,60,13);ctx.fillRect(cx+12,cy-8,28,12)}
+let left=Math.floor(camera.x/TILE)-1,right=Math.ceil((camera.x+sw)/TILE)+1,top=Math.max(0,Math.floor(camera.y/TILE)-1),bottom=Math.min(WORLD_H-1,Math.ceil((camera.y+sh)/TILE)+1);
+for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){let id=getBlock(x,y);if(!id)continue;let dx=Math.floor(x*TILE-camera.x),dy=Math.floor(y*TILE-camera.y);if(id===12){ctx.globalAlpha=.82;ctx.drawImage(texture[id],dx,dy,TILE,TILE);ctx.globalAlpha=1}else if(id===14){ctx.drawImage(texture[id],dx,dy,TILE,TILE)}else{ctx.drawImage(texture[id]||texture[3],dx,dy,TILE,TILE);if(id===1||id===15){ctx.fillStyle=id===15?"#ecf3e6":"#8acb52";ctx.fillRect(dx,dy,TILE,4)}}}
+if(night){ctx.fillStyle="#09132372";ctx.fillRect(0,0,sw,sh)}
+for(let m of world.mobs)drawMob({x:m.x-camera.x,y:m.y-camera.y,type:m.type,fuse:m.fuse||0});
+drawPlayer(ctx,world.player.x-camera.x,world.player.y-camera.y,world.player);
+let tx=Math.floor((mouse.x-canvas.getBoundingClientRect().left)/canvas.getBoundingClientRect().width*sw+camera.x),ty=Math.floor((mouse.y-canvas.getBoundingClientRect().top)/canvas.getBoundingClientRect().height*sh+camera.y);if(tx>=left&&tx<=right&&ty>=top&&ty<=bottom){ctx.strokeStyle="#fffbd0";ctx.lineWidth=2;ctx.strokeRect(tx*TILE-camera.x+1,ty*TILE-camera.y+1,TILE-2,TILE-2)}
+if(world.rules.showCoordinates){ctx.fillStyle="#14221dcc";ctx.fillRect(10,10,142,24);ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.fillText("XYZ: "+Math.floor(world.player.x/TILE)+" / "+Math.floor(world.player.y/TILE)+" / 0",17,26)}
+}
+function loop(now){if(!running)return;let dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;if(!gamePaused){updatePlayer(dt);updateMobs(dt);if(world.rules.doDaylightCycle)world.time=(world.time+dt*120)%24000;if(world.rules.doWeatherCycle&&Math.random()<dt*.0001)world.weather=world.weather==="clear"?"rain":"clear";useMouse();updateStatus()}renderFrame();raf=requestAnimationFrame(loop)}
+function openChest(x,y){let k=keyXY(x,y);let chest=world.chests[k]||(world.chests[k]=Array.from({length:27},()=>null));let cells=chest.map((s,i)=>'<div class="inv-cell" data-slot="'+i+'">'+(s&&itemBlock(s.id)?'<img src="'+itemImages[itemBlock(s.id)]+'">':s&&s.id==="bread"?"🍞":"")+(s?'<small>'+s.count+'</small>':"")+'</div>').join("");let m=modal("箱子",'<p class="muted">箱子內容會與世界一同儲存。點選快捷欄物品，再點空格可放入；點選箱內物品可取回。</p><div class="inventory-grid" id="chest-grid">'+cells+'</div><div class="muted">你的快捷欄</div><div class="inventory-grid" id="chest-player"></div><div class="modal-actions"><button class="mc-btn" id="chest-close">完成</button></div>');let selected=null;let pg=m.querySelector("#chest-player");world.inventory.slice(0,9).forEach((s,i)=>{let d=document.createElement("div");d.className="inv-cell";d.innerHTML=(s&&itemBlock(s.id)?'<img src="'+itemImages[itemBlock(s.id)]+'">':s&&s.id==="bread"?"🍞":"")+(s?'<small>'+s.count+'</small>':"");d.onclick=()=>{selected=i;toast(s?"已選取 "+ITEMS[s.id].name:"空快捷欄")};pg.appendChild(d)});m.querySelectorAll("#chest-grid .inv-cell").forEach(el=>el.onclick=()=>{let i=Number(el.dataset.slot);if(selected!==null){let s=world.inventory[selected];if(s&&!chest[i]){chest[i]={id:s.id,count:s.count};world.inventory[selected]=null;selected=null;openChest(x,y)}}else if(chest[i]){inventoryAdd(chest[i].id,chest[i].count);chest[i]=null;openChest(x,y)}});m.querySelector("#chest-close").onclick=()=>{closeModal();renderHotbar()}}
+function openRules(){if(!world)return;let groups=["玩家","生物","世界","環境","進階"];let html='<div class="muted">世界規則採用 Minecraft 基岩版 Gamerule 的常見設定概念，並加入本遊戲專用規則。設定會保存於目前世界。</div><div class="rule-tabs">'+groups.map(g=>'<button class="tab-btn '+(g===activeRuleTab?"active":"")+'" data-tab="'+g+'">'+g+'</button>').join("")+'</div><div class="rule-list" id="rule-list"></div><div class="modal-actions"><button class="mc-btn" id="rules-close">完成</button></div>';let m=modal("世界規則",html);function render(){m.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===activeRuleTab));let list=m.querySelector("#rule-list");list.innerHTML="";RULES.filter(r=>r.group===activeRuleTab).forEach(r=>{let v=world.rules[r.key];let row=document.createElement("div");row.className="rule-item";if(r.type==="number"){row.innerHTML='<div><strong>'+r.name+'</strong><small>'+r.desc+'</small></div><input type="number" min="0" max="100" value="'+v+'" style="width:64px;background:#111c16;color:white;border:1px solid #61735f;padding:5px">';row.querySelector("input").onchange=e=>{world.rules[r.key]=Math.max(0,Math.min(100,Number(e.target.value)||0));saveWorld(true)}}else{row.innerHTML='<div><strong>'+r.name+'</strong><small>'+r.desc+'</small></div><button class="switch '+(v?"on":"")+'" aria-label="'+r.name+'"></button>';row.querySelector("button").onclick=()=>{world.rules[r.key]=!world.rules[r.key];if(r.key==="doDaylightCycle"&&!world.rules[r.key])world.time=6000;if(r.key==="doWeatherCycle"&&!world.rules[r.key])world.weather="clear";render()}}list.appendChild(row)})}m.querySelectorAll(".tab-btn").forEach(b=>b.onclick=()=>{activeRuleTab=b.dataset.tab;render()});m.querySelector("#rules-close").onclick=()=>{closeModal();saveWorld(true);updateStatus()};render()}
+function currentPlugins(){let custom=[];try{custom=JSON.parse(localStorage.getItem("m2d_plugins")||"[]")}catch(e){}return BUILTIN_PLUGINS.concat(custom)}
+function openPlugins(){let html='<div class="muted">外掛會以本機資料包方式安裝。此實驗版採用安全的規則宣告格式，不執行匯入檔中的任意 JavaScript。每個世界可以各自啟用外掛。</div><div class="modal-actions" style="justify-content:flex-start"><button class="mc-btn" id="plugin-import">匯入 .pmod</button><button class="mc-btn secondary" id="plugin-export-template">下載模組範本</button><input id="plugin-file" type="file" accept=".pmod,.json,application/json" hidden></div><div class="plugin-list" id="plugin-list"></div><div class="modal-actions"><button class="mc-btn" id="plugins-close">完成</button></div>';let m=modal("外掛管理器",html);let lib=currentPlugins();function render(){let list=m.querySelector("#plugin-list");list.innerHTML="";lib.forEach(p=>{let enabled=world?!!world.plugins[p.id]:!!p.defaultEnabled;let card=document.createElement("div");card.className="plugin-card";card.innerHTML='<strong>'+esc(p.name)+(p.core?'　<small>內建</small>':"")+'</strong><p>'+esc(p.desc)+'</p><div class="plugin-foot"><small class="muted">'+(p.version||"1.0.0")+'</small><button class="switch '+(enabled?"on":"")+'"></button></div>';card.querySelector("button").onclick=()=>{if(!world){p.defaultEnabled=!p.defaultEnabled;let c=lib.filter(x=>!BUILTIN_PLUGINS.some(b=>b.id===x.id));localStorage.setItem("m2d_plugins",JSON.stringify(c));render();return}world.plugins[p.id]=!enabled;Object.entries(p.rules||{}).forEach(([k,v])=>{if(world.plugins[p.id])world.rules[k]=v;else{let base=DEFAULT_RULES[k];world.rules[k]=base}});if(p.id==="clear_skies"&&world.plugins[p.id])world.weather="clear";render();saveWorld(true)};list.appendChild(card)})}
+m.querySelector("#plugin-import").onclick=()=>m.querySelector("#plugin-file").click();m.querySelector("#plugin-file").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text());let p=obj.manifest||obj;if(!p.id||!p.name||!p.rules||typeof p.rules!=="object")throw new Error("模組格式不正確");if(Object.keys(p.rules).some(k=>!RULES.some(r=>r.key===k)))throw new Error("包含不支援的世界規則");p.id=String(p.id).replace(/[^a-z0-9_-]/gi,"_");let customs=lib.filter(x=>!BUILTIN_PLUGINS.some(b=>b.id===x.id));customs=customs.filter(x=>x.id!==p.id);customs.push({id:p.id,name:String(p.name).slice(0,40),desc:String(p.description||"使用者模組"),version:String(p.version||"1.0.0"),rules:p.rules});localStorage.setItem("m2d_plugins",JSON.stringify(customs));lib=currentPlugins();render();toast("模組已安裝")}catch(err){toast("模組匯入失敗："+err.message)}e.target.value=""};m.querySelector("#plugin-export-template").onclick=()=>{let t={format:"Minecraft2DPlugin",version:1,manifest:{id:"my_first_plugin",name:"我的第一個外掛",version:"1.0.0",description:"修改世界規則的示範外掛",rules:{nightMobSpawning:true,creeperExplodes:false}}};downloadBlob(new Blob([JSON.stringify(t,null,2)],{type:"application/json"}),"Minecraft2D-Plugin-Template.pmod")};m.querySelector("#plugins-close").onclick=()=>{closeModal();saveWorld(true);updateStatus()};render()}
+function logCommand(s){let log=$("command-log");log.textContent+= "\n"+s;log.scrollTop=log.scrollHeight}
+function openCommand(){commandOpen=!commandOpen;$("command-panel").style.display=commandOpen?"block":"none";if(commandOpen){$("command-input").focus()}else{$("command-input").blur()}}
+function setTime(v){if(v==="day")world.time=1000;else if(v==="noon")world.time=6000;else if(v==="night")world.time=13000;else if(v==="midnight")world.time=18000;else world.time=((Number(v)%24000)+24000)%24000}
+function commandRun(raw){let text=raw.trim();if(!text)return;logCommand("> "+text);let p=text.replace(/^\//,"").split(/\s+/),cmd=(p.shift()||"").toLowerCase(),ok=(s)=>logCommand("§a"+s),bad=(s)=>logCommand("§c"+s);let ruleNames=Object.fromEntries(RULES.map(r=>[r.key.toLowerCase(),r.key]));let blockNames=Object.fromEntries(Object.entries(BLOCKS).map(([id,b])=>[b.name.toLowerCase(),Number(id)]));let blockAliases={grass:1,dirt:2,stone:3,bedrock:4,sand:5,wood:6,leaves:7,chest:8,crafting_table:9,coal_ore:10,iron_ore:11,planks:13,torch:14};let itemAliases={oak_log:"wood",oak_leaves:"leaves",crafting_table:"crafting",oak_planks:"planks"};
+if(cmd==="help"){ok("可用：/help /gamemode /difficulty /time /weather /gamerule /give /tp /summon /kill /setblock /fill /seed /save /spawnpoint");}
+else if(cmd==="seed"){ok("世界種子碼："+world.seed)}
+else if(cmd==="save"){saveWorld();ok("已要求儲存目前世界。")}
+else if(cmd==="gamemode"){let m=(p[0]||"").toLowerCase(),map={s:"survival",survival:"survival",c:"creative",creative:"creative",a:"adventure",adventure:"adventure"};if(!map[m])bad("用法：/gamemode survival|creative|adventure");else{world.mode=map[m];if(world.mode==="creative")world.inventory=defaultInventory("creative");ok("遊戲模式已切換為 "+modeName(world.mode))}}
+else if(cmd==="difficulty"){let d=p[0];if(!["和平","簡單","普通","困難"].includes(d))bad("用法：/difficulty 和平|簡單|普通|困難");else{world.difficulty=d;ok("難度已設為 "+d)}}
+else if(cmd==="time"){if(p[0]==="set"&&p[1]){setTime(p[1]);ok("時間已更新")}else bad("用法：/time set day|noon|night|midnight|數值")}
+else if(cmd==="weather"){let v=p[0];if(!["clear","rain","thunder"].includes(v))bad("用法：/weather clear|rain|thunder");else{world.weather=v;ok("天氣已更新："+v)}}
+else if(cmd==="gamerule"){let k=ruleNames[(p[0]||"").toLowerCase()];if(!k){bad("未知規則。使用 /gamerule 規則名稱 true|false|數值");}else if(p.length===1)ok(k+" = "+world.rules[k]);else{let val=p[1];world.rules[k]=val==="true"?true:val==="false"?false:Number.isFinite(Number(val))?Number(val):world.rules[k];ok(k+" 已設為 "+world.rules[k])}}
+else if(cmd==="give"){let id=(p[0]||"").toLowerCase();id=itemAliases[id]||id;let n=Math.max(1,Math.min(64,Number(p[1])||1));if(!ITEMS[id])bad("未知物品："+id);else{inventoryAdd(id,n);ok("已給予 "+ITEMS[id].name+" ×"+n)}}
+else if(cmd==="tp"){let x=Number(p[0]),y=Number(p[1]);if(!Number.isFinite(x)||!Number.isFinite(y))bad("用法：/tp x y");else{world.player.x=x*TILE;world.player.y=y*TILE;world.player.vx=world.player.vy=0;ok("已傳送至 "+x+", "+y)}}
+else if(cmd==="summon"){let type=(p[0]||"").toLowerCase();if(!["zombie","creeper"].includes(type))bad("目前支援 zombie、creeper");else{world.mobs.push({type,x:world.player.x+100,y:world.player.y,vx:0,health:20,fuse:0});ok("已召喚 "+type)}}
+else if(cmd==="kill"){world.mobs=[];ok("已清除目前載入的生物")}
+else if(cmd==="setblock"){let x=Number(p[0]),y=Number(p[1]),id=blockAliases[(p[2]||"").toLowerCase()]||blockNames[(p[2]||"").toLowerCase()];if(!Number.isFinite(x)||!Number.isFinite(y)||id===undefined)bad("用法：/setblock x y block");else{setBlock(x,y,id);ok("方塊已放置")}}
+else if(cmd==="fill"){let x1=Number(p[0]),y1=Number(p[1]),x2=Number(p[2]),y2=Number(p[3]),id=blockAliases[(p[4]||"").toLowerCase()]||blockNames[(p[4]||"").toLowerCase()];if([x1,y1,x2,y2].some(n=>!Number.isFinite(n))||id===undefined)bad("用法：/fill x1 y1 x2 y2 block");else{let count=0;for(let y=Math.min(y1,y2);y<=Math.max(y1,y2)&&count<3000;y++)for(let x=Math.min(x1,x2);x<=Math.max(x1,x2)&&count<3000;x++){setBlock(x,y,id);count++}ok("已填充 "+count+" 個方塊")}}
+else if(cmd==="spawnpoint"){world.spawn={x:world.player.x,y:world.player.y};ok("重生點已設定")}
+else bad("未知指令。輸入 /help 查看指令。");
+saveWorld(true);renderHotbar();updateStatus()}
+$("command-send").onclick=()=>{let input=$("command-input");commandRun(input.value);input.value=""};$("command-input").addEventListener("keydown",e=>{if(e.key==="Enter")$("command-send").click();if(e.key==="Escape")openCommand()});
+function openPause(){gamePaused=true;let html='<div class="muted">目前世界：'+esc(world.name)+'<br>種子碼：'+esc(world.seed)+'</div><div class="menu-actions" style="margin-top:14px"><button class="mc-btn" id="resume">返回遊戲</button><button class="mc-btn secondary" id="pause-save">儲存世界</button><button class="mc-btn secondary" id="pause-rules">世界規則</button><button class="mc-btn secondary" id="pause-mods">外掛管理</button><button class="mc-btn danger" id="pause-menu">儲存並回主選單</button></div>';let m=modal("遊戲暫停",html);m.querySelector("#resume").onclick=()=>{closeModal();gamePaused=false};m.querySelector("#pause-save").onclick=()=>saveWorld();m.querySelector("#pause-rules").onclick=()=>{closeModal();openRules()};m.querySelector("#pause-mods").onclick=()=>{closeModal();openPlugins()};m.querySelector("#pause-menu").onclick=backToMenu}
+function openSettings(){modal("遊戲設定",'<p class="muted">目前為單人本機實驗版本。存檔使用瀏覽器 IndexedDB，不需要帳號或 Supabase。</p><div class="rule-item"><div><strong>畫面比例</strong><small>遊戲畫面會依視窗尺寸自動調整</small></div><span>自動</span></div><div class="rule-item"><div><strong>存檔方式</strong><small>本機 IndexedDB，另可匯出 .m2world 備份</small></div><span>本機</span></div><div class="rule-item"><div><strong>模組安全</strong><small>初期模組以規則宣告為主，不執行任意腳本</small></div><span>啟用</span></div><div class="modal-actions"><button class="mc-btn" onclick="document.getElementById(\\'modal-root\\').innerHTML=\\'\\'">完成</button></div>')}
+canvas.addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});canvas.addEventListener("mousedown",e=>{if(e.button===0)mouse.left=true;if(e.button===2)mouse.right=true});window.addEventListener("mouseup",e=>{if(e.button===0)mouse.left=false;if(e.button===2)mouse.right=false});canvas.addEventListener("contextmenu",e=>e.preventDefault());
+window.addEventListener("keydown",e=>{if(e.target&&["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.code==="Escape"&&world){if(commandOpen){openCommand();return}openPause();return}if(!world)return;if(e.code==="KeyT"||e.code==="Slash"){e.preventDefault();if(!gamePaused)openCommand();return}if(e.code==="KeyE"){e.preventDefault();if(!gamePaused)openInventory();return}if(e.code.startsWith("Digit")&&Number(e.code.slice(5))>=1&&Number(e.code.slice(5))<=9){world.player.selected=Number(e.code.slice(5))-1;renderHotbar()}keys[e.code]=true});
+window.addEventListener("keyup",e=>{keys[e.code]=false});
+function openInventory(){let html='<p class="muted">點選物品，再點另一格可交換位置。箱子可用滑鼠右鍵打開。</p><div class="inventory-grid" id="inv-grid"></div><div class="modal-actions"><button class="mc-btn" id="inv-close">完成</button></div>';let m=modal("物品欄",html),grid=m.querySelector("#inv-grid"),sel=-1;world.inventory.forEach((s,i)=>{let d=document.createElement("div");d.className="inv-cell";d.innerHTML=(s&&itemBlock(s.id)?'<img src="'+itemImages[itemBlock(s.id)]+'">':s&&s.id==="bread"?"🍞":s&&s.id==="pickaxe"?"⛏":"")+(s?'<small>'+s.count+'</small>':"");d.onclick=()=>{if(sel<0){sel=i;d.style.borderColor="#f2dd83"}else{let tmp=world.inventory[sel];world.inventory[sel]=world.inventory[i];world.inventory[i]=tmp;closeModal();openInventory();renderHotbar()}};grid.appendChild(d)});m.querySelector("#inv-close").onclick=()=>{closeModal();renderHotbar()}}
+$("btn-single").onclick=async()=>{await refreshWorlds()};
+$("btn-plugins").onclick=()=>openPlugins();
+$("btn-settings").onclick=openSettings;
+$("btn-import-world").onclick=()=>$("world-file").click();
+$("btn-save").onclick=()=>saveWorld();
+$("btn-rules").onclick=openRules;
+$("btn-game-plugins").onclick=openPlugins;
+$("btn-pause").onclick=openPause;
+$("btn-game-plugins").title="查看與啟用外掛";
+async function boot(){db=await openDB();initTextures();drawMenu();$("menu").style.display="grid";if(!db)toast("瀏覽器未支援 IndexedDB，將使用較小容量的本機備援存檔");}
+boot();
+})();
+</script>
+</body>
+</html>
