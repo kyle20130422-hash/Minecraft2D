@@ -54,8 +54,8 @@ Minecraft 風格的 2D 單人沙盒實驗專案。此版本以 HTML5 Canvas + �
 - 玩家與生物動畫目前為第一批短循環，後續還需要補齊跳躍、受傷、死亡、攻擊等正式動作。
 - 世界生成版本：2。既有世界會保留玩家資料與方塊覆寫，但未修改的基礎地形會依目前生成器重建。
 
-## Scratch 2D Minecraft 研究
+## Paper Minecraft 架構研究
 
-已新增可見渲染區段與離屏 Canvas 快取：只繪製鏡頭附近的區段，方塊改動時才使該區段快取失效，遠離鏡頭後回收快取。玩家、生物與 HUD 保持獨立繪製。
+已實際檢查使用者提供的 `Minecraft paper.sb3`，並參考其中 `Generator`、`Processor`、`Tiles`、`Cursor` 與 `Save Game` 等系統的責任分工。第一輪已加入共用方塊／物品／配方登錄表、工具與硬度挖掘進度、重力方塊更新佇列，以及跨 Chunk 樹冠生成。這些是逐步移植的架構方向，不代表照搬整個 Scratch 作品，也不代表目前原型已成為定稿。
 
-研究筆記：[docs/scratch-2d-minecraft-reference.md](docs/scratch-2d-minecraft-reference.md)。該筆記彙整 Griffpatch 的 Tile Scrolling、Mattant 的 2D Minecraft 系列與 Scratch 社群對地圖資料／顯示物分離的討論。使用者提供的特定 Scratch 專案目前無法從本次檢視環境讀取，故未宣稱已複製其內部積木；若取得 .sb3 檔可再作精確比對。
+架構紀錄：[docs/engine-architecture.md](docs/engine-architecture.md)。早期 Tile Scrolling 研究：[docs/scratch-2d-minecraft-reference.md](docs/scratch-2d-minecraft-reference.md)。
