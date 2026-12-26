@@ -404,6 +404,7 @@ ctx.fillStyle="rgba(0,0,0,"+(0.08+progress*.28)+")";ctx.fillRect(px+1,py+1,TILE-
 ctx.fillStyle="#26332b";ctx.fillRect(px,py+TILE+3,TILE,3);
 ctx.fillStyle="#e4ca76";ctx.fillRect(px,py+TILE+3,TILE*progress,3);
 }
+}
 if(world.rules.showCoordinates){ctx.fillStyle="#14221dcc";ctx.fillRect(10,10,142,24);ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.fillText("XYZ: "+Math.floor(world.player.x/TILE)+" / "+Math.floor(world.player.y/TILE)+" / 0",17,26)}
 }
 function loop(now){if(!running)return;let dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;if(!gamePaused){updatePlayer(dt);updateMobs(dt);updateFurnaces();if(world.rules.doDaylightCycle)world.time=(world.time+dt*120)%24000;if(world.rules.doWeatherCycle&&Math.random()<dt*.0001)world.weather=world.weather==="clear"?"rain":"clear";useMouse(dt);processBlockUpdates(dt);updateStatus()}renderFrame();raf=requestAnimationFrame(loop)}
