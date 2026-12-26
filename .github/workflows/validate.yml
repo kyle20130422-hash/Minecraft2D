@@ -14,8 +14,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check inline JavaScript syntax
+      - name: Check JavaScript syntax
         run: |
+          node --check src/data/registry.js
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
@@ -25,3 +26,5 @@ jobs:
           fs.writeFileSync('/tmp/minecraft2d-inline.js', html.slice(start + 8, end));
           NODE
           node --check /tmp/minecraft2d-inline.js
+      - name: Test content registry
+        run: node --test tests/registry.test.cjs
