@@ -117,6 +117,7 @@
   <div id="toast"></div>
   <div id="modal-root"></div>
 </div>
+<script src="src/data/registry.js"></script>
 <script>
 (function(){
 "use strict";
@@ -127,13 +128,10 @@ let db=null, worlds=[], world=null, running=false, raf=0, lastFrame=0, autosaveT
 let keys={}, mouse={x:0,y:0,left:false,right:false}, target={x:0,y:0};
 let camera={x:0,y:0}, texture={}, itemImages={}, sprites={}, gamePaused=false, commandOpen=false, activeRuleTab="玩家";
 let menuCanvas=$("menu-art"), menuCtx=menuCanvas.getContext("2d"), canvas=$("world-canvas"), ctx=canvas.getContext("2d");
-const ITEMS={
- grass:{name:"草方塊",block:1},dirt:{name:"泥土",block:2},stone:{name:"石頭",block:3},sand:{name:"沙子",block:5},wood:{name:"橡木原木",block:6},leaves:{name:"橡木樹葉",block:7},chest:{name:"箱子",block:8},crafting:{name:"工作台",block:9},coal:{name:"煤炭",block:10},iron:{name:"鐵礦",block:11},planks:{name:"橡木木材",block:13},torch:{name:"火把",block:14},furnace:{name:"熔爐",block:17},
- stick:{name:"木棒",glyph:"🪵"},iron_ingot:{name:"鐵錠",glyph:"⬜"},bread:{name:"麵包",glyph:"🍞"},
- wood_pickaxe:{name:"木鎬",glyph:"⛏",durability:60,tool:"pickaxe",tier:1},stone_pickaxe:{name:"石鎬",glyph:"⛏",durability:132,tool:"pickaxe",tier:2},iron_pickaxe:{name:"鐵鎬",glyph:"⛏",durability:251,tool:"pickaxe",tier:3},
- wood_axe:{name:"木斧",glyph:"🪓",durability:60,tool:"axe",tier:1},stone_axe:{name:"石斧",glyph:"🪓",durability:132,tool:"axe",tier:2},wood_sword:{name:"木劍",glyph:"⚔",durability:60,tool:"sword",tier:1}
-}
-const BLOCKS={0:{name:"空氣",solid:false,drop:null},1:{name:"草方塊",solid:true,drop:"grass"},2:{name:"泥土",solid:true,drop:"dirt"},3:{name:"石頭",solid:true,drop:"stone"},4:{name:"基岩",solid:true,drop:null},5:{name:"沙子",solid:true,drop:"sand"},6:{name:"橡木原木",solid:true,drop:"wood"},7:{name:"橡木樹葉",solid:true,drop:"leaves"},8:{name:"箱子",solid:true,drop:"chest"},9:{name:"工作台",solid:true,drop:"crafting"},10:{name:"煤礦",solid:true,drop:"coal"},11:{name:"鐵礦",solid:true,drop:"iron"},12:{name:"水",solid:false,drop:null},13:{name:"木材",solid:true,drop:"planks"},14:{name:"火把",solid:false,drop:"torch"},15:{name:"雪地草方塊",solid:true,drop:"grass"},16:{name:"冰",solid:true,drop:"stone"},17:{name:"熔爐",solid:true,drop:"furnace"}}
+const REGISTRY=window.Minecraft2DRegistry;
+if(!REGISTRY)throw new Error("Minecraft2D registry failed to load");
+const ITEMS=REGISTRY.items;
+const BLOCKS=REGISTRY.blocks;
 const RULES=[
 {key:"doDaylightCycle",name:"日夜循環",desc:"時間是否持續流動",group:"世界"},
 {key:"doWeatherCycle",name:"天氣循環",desc:"天氣是否自動變化",group:"世界"},
@@ -177,17 +175,46 @@ function smooth(t){return t*t*(3-2*t)}
 function noise1(seed,x,scale){let p=x/scale,i=Math.floor(p),f=smooth(p-i);return lerp(hash2(seed,i,17),hash2(seed,i+1,17),f)}
 function surfaceAt(wx,w){if(w.worldType==="flat")return 35;let s=w.seedHash;let n=noise1(s,wx,95)*.55+noise1(s^0x9e3779b9,wx,27)*.3+noise1(s^0x85ebca6b,wx,8)*.15;return Math.max(18,Math.min(51,Math.floor(24+n*25)))}
 function biomeAt(wx,w){let v=noise1(w.seedHash^0x51ed270b,wx,260);if(v<.22)return"snow";if(v>.76)return"desert";if(v>.60)return"forest";return"plains"}
-function createChunk(cx,w){let arr=new Uint8Array(CHUNK*WORLD_H);for(let lx=0;lx<CHUNK;lx++){let wx=cx*CHUNK+lx,surf=surfaceAt(wx,w),biome=biomeAt(wx,w);for(let y=0;y<WORLD_H;y++){let id=0;if(y===WORLD_H-1)id=4;else if(y<surf)id=0;else if(y===surf)id=biome==="desert"?5:biome==="snow"?15:1;else if(y<surf+4)id=biome==="desert"?5:2;else id=3;
-if(y>surf+5&&y<WORLD_H-4&&w.worldType!=="flat"){let cave=hash2(w.seedHash,wx*3+Math.floor(y/3),y*5);if(cave>.84&&hash2(w.seedHash,wx+2,y+9)>.30)id=0;}
-if(id===3&&y>surf+7){let ore=hash2(w.seedHash^0x6d2b79f5,wx,y);if(ore>.991)id=10;else if(ore>.981)id=11;}
+function createChunk(cx,w){
+const arr=new Uint8Array(CHUNK*WORLD_H),chunkStart=cx*CHUNK;
+for(let lx=0;lx<CHUNK;lx++){
+const wx=chunkStart+lx,surf=surfaceAt(wx,w),biome=biomeAt(wx,w);
+for(let y=0;y<WORLD_H;y++){
+let id=0;
+if(y===WORLD_H-1)id=4;
+else if(y<surf)id=0;
+else if(y===surf)id=biome==="desert"?5:biome==="snow"?15:1;
+else if(y<surf+4)id=biome==="desert"?5:2;
+else id=3;
+if(y>surf+5&&y<WORLD_H-4&&w.worldType!=="flat"){
+const cave=hash2(w.seedHash,wx*3+Math.floor(y/3),y*5);
+if(cave>.84&&hash2(w.seedHash,wx+2,y+9)>.30)id=0;
+}
+if(id===3&&y>surf+7){
+const ore=hash2(w.seedHash^0x6d2b79f5,wx,y);
+if(ore>.991)id=10;else if(ore>.981)id=11;
+}
 if(y===40&&surf>40&&biome!=="desert")id=12;
 if(y>40&&y<surf&&surf>40&&biome!=="desert")id=12;
 arr[y*CHUNK+lx]=id;
 }
 }
-if(w.worldType!=="flat"){for(let lx=0;lx<CHUNK;lx++){let wx=cx*CHUNK+lx,surf=surfaceAt(wx,w),b=biomeAt(wx,w);if(b==="forest"||b==="plains"){if(hash2(w.seedHash,wx,991)>.982&&surf>20&&surf<48){let tall=3+Math.floor(hash2(w.seedHash,wx,992)*3);for(let t=1;t<=tall;t++){let y=surf-t;if(y>=0)arr[y*CHUNK+lx]=6;}let top=surf-tall;for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=1;dy++){let x2=lx+dx,y2=top+dy;if(x2>=0&&x2<CHUNK&&y2>=0&&y2<WORLD_H&&Math.abs(dx)+Math.abs(dy)<5&&arr[y2*CHUNK+x2]===0)arr[y2*CHUNK+x2]=7;}}}}
+// Generate trees from global world coordinates. Looking two columns beyond both chunk
+// edges means a tree canopy is identical whichever neighboring chunk is loaded first.
+if(w.worldType!=="flat"){
+const write=(wx,wy,id)=>{const lx=wx-chunkStart;if(lx>=0&&lx<CHUNK&&wy>=0&&wy<WORLD_H){const at=wy*CHUNK+lx;if(id===6||arr[at]===0)arr[at]=id}};
+for(let rootX=chunkStart-2;rootX<chunkStart+CHUNK+2;rootX++){
+const surf=surfaceAt(rootX,w),biome=biomeAt(rootX,w);
+if((biome!=="forest"&&biome!=="plains")||hash2(w.seedHash,rootX,991)<=.982||surf<=20||surf>=48)continue;
+const tall=3+Math.floor(hash2(w.seedHash,rootX,992)*3),top=surf-tall;
+for(let t=1;t<=tall;t++)write(rootX,surf-t,6);
+for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=1;dy++){
+if(Math.abs(dx)+Math.abs(dy)<5)write(rootX+dx,top+dy,7);
 }
-return arr}
+}
+}
+return arr;
+}
 function getBase(wx,wy,w){if(wy<0)return 0;if(wy>=WORLD_H)return 4;let cx=Math.floor(wx/CHUNK),lx=((wx%CHUNK)+CHUNK)%CHUNK;if(!w.chunks.has(cx))w.chunks.set(cx,createChunk(cx,w));return w.chunks.get(cx)[wy*CHUNK+lx]||0}
 function keyXY(x,y){return x+","+y}
 function getBlock(x,y,w=world){let k=keyXY(x,y);if(Object.prototype.hasOwnProperty.call(w.edits,k))return w.edits[k];return getBase(x,y,w)}
@@ -196,8 +223,8 @@ function getChunkCanvas(cx,cy,w=world){let key=cx+","+cy,cache=w.chunkCanvases;i
 function trimWorldCaches(w,minCx,maxCx,minCy,maxCy){if(!w)return;for(let key of w.chunkCanvases?.keys()||[]){let [cx,cy]=key.split(",").map(Number);if(cx<minCx-1||cx>maxCx+1||cy<minCy-1||cy>maxCy+1)w.chunkCanvases.delete(key)}for(let cx of w.chunks?.keys()||[]){if(cx<minCx-5||cx>maxCx+5)w.chunks.delete(cx)}}
 function hashSeed(seed){return hashString(String(seed||""))}
 function newSeed(){return String(Math.floor(Math.random()*900000000000000)+100000000000000)}
-function defaultInventory(mode){let a=Array.from({length:36},()=>null);if(mode==="creative"){let ids=["grass","dirt","stone","sand","wood","leaves","chest","crafting","coal","iron","planks","torch","furnace"];ids.forEach((id,i)=>a[i]={id,count:64});}else{a[0]={id:"torch",count:12};a[1]={id:"bread",count:5};}return a}
-function runtimeWorld(data){return Object.assign({},data,{seedHash:hashSeed(data.seed),chunks:new Map(),chunkCanvases:new Map(),player:Object.assign({x:0,y:0,vx:0,vy:0,onGround:false,health:20,food:20,selected:0,dir:1,walk:0,invuln:0,level:1,mineUntil:0,mining:false},data.player||{},{mineUntil:0,mining:false}),inventory:Array.isArray(data.inventory)?data.inventory:defaultInventory(data.mode),mobs:Array.isArray(data.mobs)?data.mobs:[],edits:data.edits||{},chests:data.chests||{},furnaces:data.furnaces||{},rules:Object.assign({},DEFAULT_RULES,data.rules||{}),plugins:Object.assign({},data.plugins||{})})}
+function defaultInventory(mode){let a=Array.from({length:36},()=>null);if(mode==="creative"){let ids=["grass","dirt","stone","cobblestone","sand","wood","leaves","chest","crafting","coal","iron","planks","torch","furnace"];ids.forEach((id,i)=>a[i]={id,count:64});}else{a[0]={id:"torch",count:12};a[1]={id:"bread",count:5};}return a}
+function runtimeWorld(data){return Object.assign({},data,{seedHash:hashSeed(data.seed),chunks:new Map(),chunkCanvases:new Map(),player:Object.assign({x:0,y:0,vx:0,vy:0,onGround:false,health:20,food:20,selected:0,dir:1,walk:0,invuln:0,level:1,mineUntil:0,mining:false,mineProgress:0,mineTarget:""},data.player||{},{mineUntil:0,mining:false,mineProgress:0,mineTarget:""}),inventory:Array.isArray(data.inventory)?data.inventory:defaultInventory(data.mode),mobs:Array.isArray(data.mobs)?data.mobs:[],edits:data.edits||{},chests:data.chests||{},furnaces:data.furnaces||{},rules:Object.assign({},DEFAULT_RULES,data.rules||{}),plugins:Object.assign({},data.plugins||{})})}
 function serialWorld(w){return {id:w.id,name:w.name,seed:w.seed,mode:w.mode,difficulty:w.difficulty,worldType:w.worldType,createdAt:w.createdAt,updatedAt:Date.now(),edits:w.edits,chests:w.chests,furnaces:w.furnaces,inventory:w.inventory,player:w.player,mobs:w.mobs,rules:w.rules,plugins:w.plugins,time:w.time,weather:w.weather,spawn:w.spawn,experience:w.experience||0}}
 function openDB(){return new Promise(resolve=>{if(!("indexedDB"in window)){resolve(null);return}let req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{let d=req.result;if(!d.objectStoreNames.contains("worlds"))d.createObjectStore("worlds",{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null)})}
 async function dbAll(){if(db){return new Promise(resolve=>{let r=db.transaction("worlds","readonly").objectStore("worlds").getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>resolve([])})}try{return JSON.parse(localStorage.getItem("m2d_worlds")||"[]")}catch(e){return[]}}
@@ -219,22 +246,10 @@ if(style==="water"){x.fillStyle="#4b9bc6";for(let y=2;y<16;y+=5)x.fillRect((y*3)
 if(style==="torch"){x.clearRect(0,0,16,16);x.fillStyle="#704625";x.fillRect(7,6,2,10);x.fillStyle="#f1c451";x.fillRect(6,1,4,6);x.fillStyle="#ffed9b";x.fillRect(7,2,2,3)}
 if(style==="furnace"){x.fillStyle="#424747";x.fillRect(2,2,12,12);x.fillStyle="#252a2b";x.fillRect(5,7,6,6);x.fillStyle="#a6a9a0";x.fillRect(1,1,14,2);x.fillStyle="#d18a40";x.fillRect(7,10,2,2)}
 return c}
-function initTextures(){texture[1]=makeTexture(1,"#72a845",["#527f35","#8cbd50","#6b9b3d"],"grass");texture[2]=makeTexture(2,"#865d3a",["#67472e","#9a7047","#785033"]);texture[3]=makeTexture(3,"#777b7a",["#5c6262","#969998","#686d6d","#a6aaa6"]);texture[4]=makeTexture(4,"#292d30",["#474c4e","#1b2022"]);texture[5]=makeTexture(5,"#d8c58a",["#c5b47b","#eee0a8","#bba76d"]);texture[6]=makeTexture(6,"#8e6137",["#6d482b","#aa7847","#c08a4c"],"wood");texture[7]=makeTexture(7,"#477b35",["#2f642c","#6c9d43","#83ad4a"],"leaves");texture[8]=makeTexture(8,"#9b6834",["#784a27","#bf8544"],"chest");texture[9]=makeTexture(9,"#a47b4c",["#79552f","#d1a36b"],"craft");texture[10]=makeTexture(10,"#777b7a",["#202427","#171a1c","#a1a4a0"]);texture[11]=makeTexture(11,"#777b7a",["#b98d6d","#d4b58c","#99684c"]);texture[12]=makeTexture(12,"#4e9cc7",["#79c1dc","#317eaf","#91d1df"],"water");texture[13]=makeTexture(13,"#ad8051",["#8b623a","#d0a06a"],"wood");texture[14]=makeTexture(14,"#8a653e",["#f4c75e","#fff0a2"],"torch");texture[15]=makeTexture(15,"#e0e2d2",["#f5f5ed","#aab7aa","#c4d0c3"],"grass");texture[16]=makeTexture(16,"#9dc4ce",["#d8eef0","#75a9ba","#b5d9dc"]);texture[17]=makeTexture(17,"#767a78",["#595d5d","#919592","#b3b5aa"],"furnace");for(let id in texture)itemImages[id]=texture[id].toDataURL()}
+function initTextures(){texture[1]=makeTexture(1,"#72a845",["#527f35","#8cbd50","#6b9b3d"],"grass");texture[2]=makeTexture(2,"#865d3a",["#67472e","#9a7047","#785033"]);texture[3]=makeTexture(3,"#777b7a",["#5c6262","#969998","#686d6d","#a6aaa6"]);texture[4]=makeTexture(4,"#292d30",["#474c4e","#1b2022"]);texture[5]=makeTexture(5,"#d8c58a",["#c5b47b","#eee0a8","#bba76d"]);texture[6]=makeTexture(6,"#8e6137",["#6d482b","#aa7847","#c08a4c"],"wood");texture[7]=makeTexture(7,"#477b35",["#2f642c","#6c9d43","#83ad4a"],"leaves");texture[8]=makeTexture(8,"#9b6834",["#784a27","#bf8544"],"chest");texture[9]=makeTexture(9,"#a47b4c",["#79552f","#d1a36b"],"craft");texture[10]=makeTexture(10,"#777b7a",["#202427","#171a1c","#a1a4a0"]);texture[11]=makeTexture(11,"#777b7a",["#b98d6d","#d4b58c","#99684c"]);texture[12]=makeTexture(12,"#4e9cc7",["#79c1dc","#317eaf","#91d1df"],"water");texture[13]=makeTexture(13,"#ad8051",["#8b623a","#d0a06a"],"wood");texture[14]=makeTexture(14,"#8a653e",["#f4c75e","#fff0a2"],"torch");texture[15]=makeTexture(15,"#e0e2d2",["#f5f5ed","#aab7aa","#c4d0c3"],"grass");texture[16]=makeTexture(16,"#9dc4ce",["#d8eef0","#75a9ba","#b5d9dc"]);texture[17]=makeTexture(17,"#767a78",["#595d5d","#919592","#b3b5aa"],"furnace");texture[18]=makeTexture(18,"#777b7a",["#5e6262","#929795","#6c7270","#aaada8"]);for(let id in texture)itemImages[id]=texture[id].toDataURL()}
 function itemBlock(id){return ITEMS[id]&&ITEMS[id].block||0}
 function itemIconHTML(id){let b=itemBlock(id);if(b&&itemImages[b])return '<img src="'+itemImages[b]+'">';let g=ITEMS[id]&&ITEMS[id].glyph||"◆";return '<span class="item-glyph">'+g+'</span>'}
-const RECIPES=[
-{id:"planks",name:"橡木木材 ×4",station:"hand",ingredients:{wood:1},output:{id:"planks",count:4}},
-{id:"sticks",name:"木棒 ×4",station:"hand",ingredients:{planks:2},output:{id:"stick",count:4}},
-{id:"crafting",name:"工作台",station:"hand",ingredients:{planks:4},output:{id:"crafting",count:1}},
-{id:"wood_pickaxe",name:"木鎬",station:"workbench",ingredients:{planks:3,stick:2},output:{id:"wood_pickaxe",count:1}},
-{id:"wood_axe",name:"木斧",station:"workbench",ingredients:{planks:3,stick:2},output:{id:"wood_axe",count:1}},
-{id:"wood_sword",name:"木劍",station:"workbench",ingredients:{planks:2,stick:1},output:{id:"wood_sword",count:1}},
-{id:"furnace",name:"熔爐",station:"workbench",ingredients:{stone:8},output:{id:"furnace",count:1}},
-{id:"stone_pickaxe",name:"石鎬",station:"workbench",ingredients:{stone:3,stick:2},output:{id:"stone_pickaxe",count:1}},
-{id:"stone_axe",name:"石斧",station:"workbench",ingredients:{stone:3,stick:2},output:{id:"stone_axe",count:1}},
-{id:"iron_pickaxe",name:"鐵鎬",station:"workbench",ingredients:{iron_ingot:3,stick:2},output:{id:"iron_pickaxe",count:1}},
-{id:"torches",name:"火把 ×4",station:"hand",ingredients:{coal:1,stick:1},output:{id:"torch",count:4}}
-];
+const RECIPES=REGISTRY.recipes;
 function itemCount(id){return world.inventory.reduce((n,s)=>n+(s&&s.id===id?s.count:0),0)}
 function renderItem(s){return s?itemIconHTML(s.id):""}
 function canPay(cost){return Object.entries(cost).every(([id,n])=>itemCount(id)>=n)}
@@ -243,7 +258,23 @@ function craftRecipe(recipe){if(recipe.station==="workbench"&&!nearbyBlock(9,3))
 function nearbyBlock(id,radius=2){let px=Math.floor((world.player.x+10)/TILE),py=Math.floor((world.player.y+15)/TILE);for(let y=py-radius;y<=py+radius;y++)for(let x=px-radius;x<=px+radius;x++)if(getBlock(x,y)===id)return true;return false}
 function openCrafting(station){let workbench=station==="workbench";let recipes=RECIPES.filter(r=>workbench||r.station==="hand");let html='<p class="muted">'+(workbench?"工作台：可製作工具、武器與熔爐。":"隨身合成：可製作木材、木棒與基礎物品。")+'</p><div id="recipe-list" class="plugin-list"></div><div class="modal-actions"><button class="mc-btn" id="craft-close">完成</button></div>';let m=modal(workbench?"工作台":"合成",html),list=m.querySelector("#recipe-list");recipes.forEach(r=>{let card=document.createElement("div");card.className="plugin-card";let req=Object.entries(r.ingredients).map(([id,n])=>(ITEMS[id]?.name||id)+" ×"+n).join("、");card.innerHTML='<div style="display:flex;align-items:center;gap:10px"><div style="width:42px;height:42px;display:grid;place-items:center;background:#34433a;border:1px solid #70816c">'+itemIconHTML(r.output.id)+'</div><div><strong>'+esc(r.name)+'</strong><p>材料：'+esc(req)+'</p></div></div><div class="plugin-foot"><small class="muted">'+(canPay(r.ingredients)?"材料足夠":"材料不足")+'</small><button class="small-btn">製作</button></div>';let btn=card.querySelector("button");btn.disabled=!canPay(r.ingredients);btn.style.opacity=btn.disabled?".45":"1";btn.onclick=()=>{if(craftRecipe(r)){toast("製作完成："+r.name);closeModal();openCrafting(station)}};list.appendChild(card)});m.querySelector("#craft-close").onclick=closeModal}
 function damageHeldTool(){let i=world.player.selected,s=world.inventory[i];if(!s||!ITEMS[s.id]?.durability)return;s.durability=(s.durability??ITEMS[s.id].durability)-1;if(s.durability<=0){world.inventory[i]=null;toast("工具已損壞")}renderHotbar()}
-function canHarvestBlock(blockId){let req=blockId===11?2:(blockId===3||blockId===10)?1:0;if(!req)return true;let s=getSelected(),def=s&&ITEMS[s.id];return !!(def&&def.tool==="pickaxe"&&def.tier>=req)}
+function canHarvestBlock(blockId){
+const block=BLOCKS[blockId];
+if(!block||!block.drop)return false;
+if(!block.requiredTool)return true;
+const selected=getSelected(),tool=selected&&ITEMS[selected.id];
+return !!(tool&&tool.tool===block.requiredTool&&(tool.tier||0)>=(block.minTier||0));
+}
+function getMiningDuration(blockId){
+const block=BLOCKS[blockId];
+if(!block||block.unbreakable||block.hardness<0)return Infinity;
+if(world.mode==="creative")return .025;
+const selected=getSelected(),tool=selected&&ITEMS[selected.id];
+let speed=tool&&tool.tool===block.bestTool?(tool.speed||2):1;
+if(block.requiredTool&&(!tool||tool.tool!==block.requiredTool))speed*=.5;
+if(block.minTier&&(!tool||(tool.tier||0)<block.minTier))speed*=.5;
+return Math.max(.12,Math.min(12,(block.hardness||.2)*1.2/Math.max(.1,speed)));
+}
 function updateFurnaces(){if(!world||!world.furnaces)return;let now=Date.now(),changed=false;for(let state of Object.values(world.furnaces)){if(state.readyAt&&now>=state.readyAt){state.output=(state.output||0)+1;state.readyAt=0;state.progress=0;changed=true}}if(changed)saveWorld(true)}
 function inventoryAdd(id,count=1){let inv=world.inventory,isTool=!!(ITEMS[id]&&ITEMS[id].durability);if(!isTool){for(let i=0;i<inv.length&&count>0;i++){if(inv[i]&&inv[i].id===id&&inv[i].count<64){let n=Math.min(64-inv[i].count,count);inv[i].count+=n;count-=n}}}for(let i=0;i<inv.length&&count>0;i++){if(!inv[i]){let n=isTool?1:Math.min(64,count);inv[i]={id,count:n};if(isTool)inv[i].durability=ITEMS[id].durability;count-=n}}if(count>0)toast("背包已滿，部分物品無法拾取");renderHotbar()}
 function inventoryTake(index,count=1){let s=world.inventory[index];if(!s||s.count<count)return false;s.count-=count;if(s.count<=0)world.inventory[index]=null;renderHotbar();return true}
@@ -277,8 +308,31 @@ if(world.mode!=="creative"&&Math.random()<dt*.025&&p.food>0)p.food=Math.max(0,p.
 function damagePlayer(n){let p=world.player;if(world.mode==="creative"||p.invuln>0)return;p.health=Math.max(0,p.health-n);p.invuln=1.1;updateStatus();if(p.health<=0){if(!world.rules.keepInventory)world.inventory=defaultInventory("survival");p.health=20;p.food=10;p.x=world.spawn?.x||4*TILE;p.y=world.spawn?.y||10*TILE;p.vx=p.vy=0;toast("你死亡了，已在重生點重生")}}
 function updateStatus(){$("hearts").textContent="♥ ".repeat(Math.max(0,Math.ceil(world.player.health/2)))+"♡ ".repeat(Math.max(0,10-Math.ceil(world.player.health/2)));$("food").textContent="● ".repeat(Math.ceil(world.player.food/2))+"○ ".repeat(10-Math.ceil(world.player.food/2));$("level").textContent="Lv "+(world.player.level||1);if(world.rules.showCoordinates)$("game-world-title").textContent=world.name+" · "+world.seed+" · "+Math.floor(world.player.x/TILE)+", "+Math.floor(world.player.y/TILE)}
 function getSelected(){return world.inventory[world.player.selected]}
-function useMouse(){if(!world||gamePaused||commandOpen)return;let r=canvas.getBoundingClientRect(),sx=mouse.x-r.left,sy=mouse.y-r.top;let tx=Math.floor((sx+camera.x)/TILE),ty=Math.floor((sy+camera.y)/TILE);target={x:tx,y:ty};let dx=tx*TILE+16-(world.player.x+10),dy=ty*TILE+16-(world.player.y+14);if(Math.hypot(dx,dy)>TILE*5)return;
-if(mouse.left){let id=getBlock(tx,ty);world.player.mining=!!id;if(id&&id!==4){let drop=BLOCKS[id].drop,k=keyXY(tx,ty),chest=world.chests[k];if(id===8&&world.rules.doTileDrops&&chest)chest.forEach(v=>{if(v)inventoryAdd(v.id,v.count)});let harvest=canHarvestBlock(id);setBlock(tx,ty,0);if(world.rules.doTileDrops&&drop&&harvest)inventoryAdd(drop,1);damageHeldTool();world.player.mineUntil=performance.now()+320;mouse.left=false}}
+function useMouse(dt=0){
+if(!world||gamePaused||commandOpen)return;
+const r=canvas.getBoundingClientRect(),sx=mouse.x-r.left,sy=mouse.y-r.top;
+const tx=Math.floor((sx+camera.x)/TILE),ty=Math.floor((sy+camera.y)/TILE),p=world.player;
+target={x:tx,y:ty};
+const dx=tx*TILE+16-(p.x+10),dy=ty*TILE+16-(p.y+14);
+if(!mouse.left||Math.hypot(dx,dy)>TILE*5){
+p.mining=false;p.mineProgress=0;p.mineTarget="";
+}else{
+const id=getBlock(tx,ty),block=BLOCKS[id],key=keyXY(tx,ty);
+if(!id||!block||block.unbreakable){
+p.mining=false;p.mineProgress=0;p.mineTarget="";
+}else{
+if(p.mineTarget!==key){p.mineTarget=key;p.mineProgress=0}
+p.mining=true;
+p.mineProgress=Math.min(1,(p.mineProgress||0)+dt/getMiningDuration(id));
+if(p.mineProgress>=1){
+const drop=block.drop,chest=world.chests[key],harvest=canHarvestBlock(id);
+if(block.interact==="chest"&&world.rules.doTileDrops&&chest)chest.forEach(v=>{if(v)inventoryAdd(v.id,v.count)});
+setBlock(tx,ty,0);
+if(world.rules.doTileDrops&&drop&&harvest)inventoryAdd(drop,block.dropCount||1);
+damageHeldTool();p.mineUntil=performance.now()+320;p.mineProgress=0;p.mineTarget="";p.mining=false;
+}
+}
+}
 if(mouse.right){let id=getBlock(tx,ty);if(id===8){if(world.plugins.storage_chest!==false)openChest(tx,ty);else toast("儲物箱外掛目前未啟用");mouse.right=false;return}if(id===9){openCrafting("workbench");mouse.right=false;return}if(id===17){openFurnace(tx,ty);mouse.right=false;return}let s=getSelected();if(s&&itemBlock(s.id)&&itemBlock(s.id)!==0&&id===0){let b=itemBlock(s.id);if(!collidesRect(tx*TILE,ty*TILE,1,1)&&!((world.player.x+20>tx*TILE)&&(world.player.x<tx*TILE+TILE)&&(world.player.y+30>ty*TILE)&&(world.player.y<ty*TILE+TILE))){setBlock(tx,ty,b);inventoryTake(world.player.selected,1)}}else if(s&&s.id==="bread"&&world.player.food<20){world.player.food=Math.min(20,world.player.food+6);inventoryTake(world.player.selected,1)}mouse.right=false}
 }
 function drawPlayer(c,x,y,p){let moving=p.onGround&&Math.abs(p.vx)>1,row=(p.mineUntil>performance.now())?2:moving?1:0,frame=row===1?Math.floor(p.walk/2)%4:row===2?Math.floor(performance.now()/150)%4:Math.floor(performance.now()/650)%4;c.save();if(p.invuln>0&&Math.floor(performance.now()/90)%2===0)c.globalAlpha=.45;let img=sprites.player;if(img&&img.complete&&img.naturalWidth){c.save();if(p.dir<0){c.translate(x+32,y);c.scale(-1,1);c.drawImage(img,frame*32,row*32,32,32,0,0,32,32)}else c.drawImage(img,frame*32,row*32,32,32,x-6,y-1,32,32);c.restore()}else{let bob=moving?Math.floor(p.walk)%2*2:0;c.fillStyle="#283b52";c.fillRect(x+3,y+13+bob,14,12);c.fillStyle="#b9845c";c.fillRect(x+4,y+1,12,12);c.fillStyle="#4b3025";c.fillRect(x+3,y,14,4);c.fillStyle="#222";c.fillRect(x+(p.dir>0?12:5),y+5,2,2);c.fillStyle="#36577e";c.fillRect(x+3,y+13+bob,14,11);c.fillStyle="#2a3442";c.fillRect(x+4,y+24+bob,5,6);c.fillRect(x+12,y+24+(moving?0:1),5,6)}c.restore()}
@@ -296,10 +350,16 @@ let minCx=Math.floor(left/CHUNK),maxCx=Math.floor(right/CHUNK),minCy=Math.max(0,
 if(night){ctx.fillStyle="#09132372";ctx.fillRect(0,0,sw,sh)}
 for(let m of world.mobs)drawMob({x:m.x-camera.x,y:m.y-camera.y,type:m.type,fuse:m.fuse||0});
 drawPlayer(ctx,world.player.x-camera.x,world.player.y-camera.y,world.player);
-let tx=Math.floor((mouse.x-canvas.getBoundingClientRect().left)/canvas.getBoundingClientRect().width*sw+camera.x),ty=Math.floor((mouse.y-canvas.getBoundingClientRect().top)/canvas.getBoundingClientRect().height*sh+camera.y);if(tx>=left&&tx<=right&&ty>=top&&ty<=bottom){ctx.strokeStyle="#fffbd0";ctx.lineWidth=2;ctx.strokeRect(tx*TILE-camera.x+1,ty*TILE-camera.y+1,TILE-2,TILE-2)}
+let tx=Math.floor((mouse.x-canvas.getBoundingClientRect().left)/canvas.getBoundingClientRect().width*sw+camera.x),ty=Math.floor((mouse.y-canvas.getBoundingClientRect().top)/canvas.getBoundingClientRect().height*sh+camera.y);if(tx>=left&&tx<=right&&ty>=top&&ty<=bottom){ctx.strokeStyle="#fffbd0";ctx.lineWidth=2;ctx.strokeRect(tx*TILE-camera.x+1,ty*TILE-camera.y+1,TILE-2,TILE-2);
+if(world.player.mining&&world.player.mineTarget===keyXY(tx,ty)&&world.player.mineProgress>0){
+const px=tx*TILE-camera.x,py=ty*TILE-camera.y,progress=world.player.mineProgress;
+ctx.fillStyle="rgba(0,0,0,"+(0.08+progress*.28)+")";ctx.fillRect(px+1,py+1,TILE-2,TILE-2);
+ctx.fillStyle="#26332b";ctx.fillRect(px,py+TILE+3,TILE,3);
+ctx.fillStyle="#e4ca76";ctx.fillRect(px,py+TILE+3,TILE*progress,3);
+}
 if(world.rules.showCoordinates){ctx.fillStyle="#14221dcc";ctx.fillRect(10,10,142,24);ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.fillText("XYZ: "+Math.floor(world.player.x/TILE)+" / "+Math.floor(world.player.y/TILE)+" / 0",17,26)}
 }
-function loop(now){if(!running)return;let dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;if(!gamePaused){updatePlayer(dt);updateMobs(dt);updateFurnaces();if(world.rules.doDaylightCycle)world.time=(world.time+dt*120)%24000;if(world.rules.doWeatherCycle&&Math.random()<dt*.0001)world.weather=world.weather==="clear"?"rain":"clear";useMouse();updateStatus()}renderFrame();raf=requestAnimationFrame(loop)}
+function loop(now){if(!running)return;let dt=Math.min(.04,(now-lastFrame)/1000||0);lastFrame=now;if(!gamePaused){updatePlayer(dt);updateMobs(dt);updateFurnaces();if(world.rules.doDaylightCycle)world.time=(world.time+dt*120)%24000;if(world.rules.doWeatherCycle&&Math.random()<dt*.0001)world.weather=world.weather==="clear"?"rain":"clear";useMouse(dt);updateStatus()}renderFrame();raf=requestAnimationFrame(loop)}
 function openChest(x,y){let k=keyXY(x,y);let chest=world.chests[k]||(world.chests[k]=Array.from({length:27},()=>null));let cells=chest.map((s,i)=>'<div class="inv-cell" data-slot="'+i+'">'+(s?itemIconHTML(s.id):"")+(s?'<small>'+s.count+'</small>':"")+'</div>').join("");let m=modal("箱子",'<p class="muted">箱子內容會與世界一同儲存。點選快捷欄物品，再點空格可放入；點選箱內物品可取回。</p><div class="inventory-grid" id="chest-grid">'+cells+'</div><div class="muted">你的快捷欄</div><div class="inventory-grid" id="chest-player"></div><div class="modal-actions"><button class="mc-btn" id="chest-close">完成</button></div>');let selected=null;let pg=m.querySelector("#chest-player");world.inventory.slice(0,9).forEach((s,i)=>{let d=document.createElement("div");d.className="inv-cell";d.innerHTML=(s&&itemBlock(s.id)?'<img src="'+itemImages[itemBlock(s.id)]+'">':s&&s.id==="bread"?"🍞":"")+(s?'<small>'+s.count+'</small>':"");d.onclick=()=>{selected=i;toast(s?"已選取 "+ITEMS[s.id].name:"空快捷欄")};pg.appendChild(d)});m.querySelectorAll("#chest-grid .inv-cell").forEach(el=>el.onclick=()=>{let i=Number(el.dataset.slot);if(selected!==null){let s=world.inventory[selected];if(s&&!chest[i]){chest[i]={id:s.id,count:s.count};world.inventory[selected]=null;selected=null;openChest(x,y)}}else if(chest[i]){inventoryAdd(chest[i].id,chest[i].count);chest[i]=null;openChest(x,y)}});m.querySelector("#chest-close").onclick=()=>{closeModal();renderHotbar()}}
 function openRules(){if(!world)return;let groups=["玩家","生物","世界","環境","進階"];let html='<div class="muted">世界規則採用 Minecraft 基岩版 Gamerule 的常見設定概念，並加入本遊戲專用規則。設定會保存於目前世界。</div><div class="rule-tabs">'+groups.map(g=>'<button class="tab-btn '+(g===activeRuleTab?"active":"")+'" data-tab="'+g+'">'+g+'</button>').join("")+'</div><div class="rule-list" id="rule-list"></div><div class="modal-actions"><button class="mc-btn" id="rules-close">完成</button></div>';let m=modal("世界規則",html);function render(){m.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===activeRuleTab));let list=m.querySelector("#rule-list");list.innerHTML="";RULES.filter(r=>r.group===activeRuleTab).forEach(r=>{let v=world.rules[r.key];let row=document.createElement("div");row.className="rule-item";if(r.type==="number"){row.innerHTML='<div><strong>'+r.name+'</strong><small>'+r.desc+'</small></div><input type="number" min="0" max="100" value="'+v+'" style="width:64px;background:#111c16;color:white;border:1px solid #61735f;padding:5px">';row.querySelector("input").onchange=e=>{world.rules[r.key]=Math.max(0,Math.min(100,Number(e.target.value)||0));saveWorld(true)}}else{row.innerHTML='<div><strong>'+r.name+'</strong><small>'+r.desc+'</small></div><button class="switch '+(v?"on":"")+'" aria-label="'+r.name+'"></button>';row.querySelector("button").onclick=()=>{world.rules[r.key]=!world.rules[r.key];if(r.key==="doDaylightCycle"&&!world.rules[r.key])world.time=6000;if(r.key==="doWeatherCycle"&&!world.rules[r.key])world.weather="clear";render()}}list.appendChild(row)})}m.querySelectorAll(".tab-btn").forEach(b=>b.onclick=()=>{activeRuleTab=b.dataset.tab;render()});m.querySelector("#rules-close").onclick=()=>{closeModal();saveWorld(true);updateStatus()};render()}
 function currentPlugins(){let custom=[];try{custom=JSON.parse(localStorage.getItem("m2d_plugins")||"[]")}catch(e){}return BUILTIN_PLUGINS.concat(custom)}
@@ -311,7 +371,7 @@ function openFurnace(x,y){let k=keyXY(x,y),st=world.furnaces[k]||(world.furnaces
 function logCommand(s){let log=$("command-log");log.textContent+= "\n"+s;log.scrollTop=log.scrollHeight}
 function openCommand(){commandOpen=!commandOpen;$("command-panel").style.display=commandOpen?"block":"none";if(commandOpen){$("command-input").focus()}else{$("command-input").blur()}}
 function setTime(v){if(v==="day")world.time=1000;else if(v==="noon")world.time=6000;else if(v==="night")world.time=13000;else if(v==="midnight")world.time=18000;else world.time=((Number(v)%24000)+24000)%24000}
-function commandRun(raw){let text=raw.trim();if(!text)return;logCommand("> "+text);let p=text.replace(/^\//,"").split(/\s+/),cmd=(p.shift()||"").toLowerCase(),ok=(s)=>logCommand("§a"+s),bad=(s)=>logCommand("§c"+s);let ruleNames=Object.fromEntries(RULES.map(r=>[r.key.toLowerCase(),r.key]));let blockNames=Object.fromEntries(Object.entries(BLOCKS).map(([id,b])=>[b.name.toLowerCase(),Number(id)]));let blockAliases={grass:1,dirt:2,stone:3,bedrock:4,sand:5,wood:6,leaves:7,chest:8,crafting_table:9,coal_ore:10,iron_ore:11,planks:13,torch:14,furnace:17};let itemAliases={oak_log:"wood",oak_leaves:"leaves",crafting_table:"crafting",oak_planks:"planks",wooden_pickaxe:"wood_pickaxe",stone_pickaxe:"stone_pickaxe"};
+function commandRun(raw){let text=raw.trim();if(!text)return;logCommand("> "+text);let p=text.replace(/^\//,"").split(/\s+/),cmd=(p.shift()||"").toLowerCase(),ok=(s)=>logCommand("§a"+s),bad=(s)=>logCommand("§c"+s);let ruleNames=Object.fromEntries(RULES.map(r=>[r.key.toLowerCase(),r.key]));let blockNames=Object.fromEntries(Object.entries(BLOCKS).map(([id,b])=>[b.name.toLowerCase(),Number(id)]));let blockAliases={grass:1,dirt:2,stone:3,bedrock:4,sand:5,wood:6,leaves:7,chest:8,crafting_table:9,coal_ore:10,iron_ore:11,planks:13,torch:14,furnace:17,cobblestone:18,cobble:18};let itemAliases={oak_log:"wood",oak_leaves:"leaves",crafting_table:"crafting",oak_planks:"planks",wooden_pickaxe:"wood_pickaxe",stone_pickaxe:"stone_pickaxe"};
 if(cmd==="help"){ok("可用：/help /gamemode /difficulty /time /weather /gamerule /give /tp /summon /kill /setblock /fill /seed /save /spawnpoint");}
 else if(cmd==="seed"){ok("世界種子碼："+world.seed)}
 else if(cmd==="save"){saveWorld();ok("已要求儲存目前世界。")}
