@@ -187,7 +187,7 @@ return arr}
 function getBase(wx,wy,w){if(wy<0)return 0;if(wy>=WORLD_H)return 4;let cx=Math.floor(wx/CHUNK),lx=((wx%CHUNK)+CHUNK)%CHUNK;if(!w.chunks.has(cx))w.chunks.set(cx,createChunk(cx,w));return w.chunks.get(cx)[wy*CHUNK+lx]||0}
 function keyXY(x,y){return x+","+y}
 function getBlock(x,y,w=world){let k=keyXY(x,y);if(Object.prototype.hasOwnProperty.call(w.edits,k))return w.edits[k];return getBase(x,y,w)}
-function setBlock(x,y,id,w=world){let k=keyXY(x,y);w.edits[k]=id;if(id!==8)delete w.chests[k]
+function setBlock(x,y,id,w=world){let k=keyXY(x,y);w.edits[k]=id;if(id!==8)delete w.chests[k]}
 function hashSeed(seed){return hashString(String(seed||""))}
 function newSeed(){return String(Math.floor(Math.random()*900000000000000)+100000000000000)}
 function defaultInventory(mode){let a=Array.from({length:36},()=>null);if(mode==="creative"){let ids=["grass","dirt","stone","sand","wood","leaves","chest","crafting","coal","iron","planks","torch"];ids.forEach((id,i)=>a[i]={id,count:64});}else{a[0]={id:"torch",count:12};a[1]={id:"bread",count:5};}return a}
