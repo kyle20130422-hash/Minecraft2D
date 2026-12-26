@@ -121,7 +121,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const TILE=32, CHUNK=16, WORLD_H=80, VIEW_W=960, VIEW_H=540;
+const TILE=32, CHUNK=16, RENDER_CHUNK_H=8, WORLD_H=80, VIEW_W=960, VIEW_H=540;
 const DB_NAME="Minecraft2D_Local", DB_VERSION=1;
 let db=null, worlds=[], world=null, running=false, raf=0, lastFrame=0, autosaveTimer=0, toastTimer=0, modalTimer=null;
 let keys={}, mouse={x:0,y:0,left:false,right:false}, target={x:0,y:0};
@@ -191,11 +191,13 @@ return arr}
 function getBase(wx,wy,w){if(wy<0)return 0;if(wy>=WORLD_H)return 4;let cx=Math.floor(wx/CHUNK),lx=((wx%CHUNK)+CHUNK)%CHUNK;if(!w.chunks.has(cx))w.chunks.set(cx,createChunk(cx,w));return w.chunks.get(cx)[wy*CHUNK+lx]||0}
 function keyXY(x,y){return x+","+y}
 function getBlock(x,y,w=world){let k=keyXY(x,y);if(Object.prototype.hasOwnProperty.call(w.edits,k))return w.edits[k];return getBase(x,y,w)}
-function setBlock(x,y,id,w=world){let k=keyXY(x,y);w.edits[k]=id;if(id!==8)delete w.chests[k]}
+function setBlock(x,y,id,w=world){let k=keyXY(x,y);w.edits[k]=id;if(id!==8)delete w.chests[k];if(w.chunkCanvases)w.chunkCanvases.delete(Math.floor(x/CHUNK)+","+Math.floor(y/RENDER_CHUNK_H))}
+function getChunkCanvas(cx,cy,w=world){let key=cx+","+cy,cache=w.chunkCanvases;if(!cache)w.chunkCanvases=cache=new Map();if(cache.has(key))return cache.get(key);let c=document.createElement("canvas");c.width=CHUNK*TILE;c.height=RENDER_CHUNK_H*TILE;let g=c.getContext("2d");g.imageSmoothingEnabled=false;let startX=cx*CHUNK,startY=cy*RENDER_CHUNK_H;for(let ry=0;ry<RENDER_CHUNK_H;ry++){let y=startY+ry;if(y<0||y>=WORLD_H)continue;for(let rx=0;rx<CHUNK;rx++){let x=startX+rx,id=getBlock(x,y,w);if(!id)continue;let dx=rx*TILE,dy=ry*TILE;if(id===12)g.globalAlpha=.82;g.drawImage(texture[id]||texture[3],dx,dy,TILE,TILE);g.globalAlpha=1;if(id===1||id===15){g.fillStyle=id===15?"#ecf3e6":"#8acb52";g.fillRect(dx,dy,TILE,4)}}}cache.set(key,c);return c}
+function trimWorldCaches(w,minCx,maxCx,minCy,maxCy){if(!w)return;for(let key of w.chunkCanvases?.keys()||[]){let [cx,cy]=key.split(",").map(Number);if(cx<minCx-1||cx>maxCx+1||cy<minCy-1||cy>maxCy+1)w.chunkCanvases.delete(key)}for(let cx of w.chunks?.keys()||[]){if(cx<minCx-5||cx>maxCx+5)w.chunks.delete(cx)}}
 function hashSeed(seed){return hashString(String(seed||""))}
 function newSeed(){return String(Math.floor(Math.random()*900000000000000)+100000000000000)}
 function defaultInventory(mode){let a=Array.from({length:36},()=>null);if(mode==="creative"){let ids=["grass","dirt","stone","sand","wood","leaves","chest","crafting","coal","iron","planks","torch","furnace"];ids.forEach((id,i)=>a[i]={id,count:64});}else{a[0]={id:"torch",count:12};a[1]={id:"bread",count:5};}return a}
-function runtimeWorld(data){return Object.assign({},data,{seedHash:hashSeed(data.seed),chunks:new Map(),player:Object.assign({x:0,y:0,vx:0,vy:0,onGround:false,health:20,food:20,selected:0,dir:1,walk:0,invuln:0,level:1,mineUntil:0,mining:false},data.player||{},{mineUntil:0,mining:false}),inventory:Array.isArray(data.inventory)?data.inventory:defaultInventory(data.mode),mobs:Array.isArray(data.mobs)?data.mobs:[],edits:data.edits||{},chests:data.chests||{},furnaces:data.furnaces||{},rules:Object.assign({},DEFAULT_RULES,data.rules||{}),plugins:Object.assign({},data.plugins||{})})}
+function runtimeWorld(data){return Object.assign({},data,{seedHash:hashSeed(data.seed),chunks:new Map(),chunkCanvases:new Map(),player:Object.assign({x:0,y:0,vx:0,vy:0,onGround:false,health:20,food:20,selected:0,dir:1,walk:0,invuln:0,level:1,mineUntil:0,mining:false},data.player||{},{mineUntil:0,mining:false}),inventory:Array.isArray(data.inventory)?data.inventory:defaultInventory(data.mode),mobs:Array.isArray(data.mobs)?data.mobs:[],edits:data.edits||{},chests:data.chests||{},furnaces:data.furnaces||{},rules:Object.assign({},DEFAULT_RULES,data.rules||{}),plugins:Object.assign({},data.plugins||{})})}
 function serialWorld(w){return {id:w.id,name:w.name,seed:w.seed,mode:w.mode,difficulty:w.difficulty,worldType:w.worldType,createdAt:w.createdAt,updatedAt:Date.now(),edits:w.edits,chests:w.chests,furnaces:w.furnaces,inventory:w.inventory,player:w.player,mobs:w.mobs,rules:w.rules,plugins:w.plugins,time:w.time,weather:w.weather,spawn:w.spawn,experience:w.experience||0}}
 function openDB(){return new Promise(resolve=>{if(!("indexedDB"in window)){resolve(null);return}let req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{let d=req.result;if(!d.objectStoreNames.contains("worlds"))d.createObjectStore("worlds",{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null)})}
 async function dbAll(){if(db){return new Promise(resolve=>{let r=db.transaction("worlds","readonly").objectStore("worlds").getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>resolve([])})}try{return JSON.parse(localStorage.getItem("m2d_worlds")||"[]")}catch(e){return[]}}
@@ -290,7 +292,7 @@ let time=world.time||0,night=time>12500||time<2300,sky=ctx.createLinearGradient(
 let sunX=sw*(.12+((time%24000)/24000)*.76),sunY=night?sh*.18:sh*.15;ctx.fillStyle=night?"#e4e8e0":"#f6e8a0";ctx.fillRect(sunX,sunY,25,25);
 for(let i=0;i<6;i++){let cx=((i*197-camera.x*.15)%(sw+180)+sw+180)%(sw+180)-80,cy=45+(i%3)*48;ctx.fillStyle=night?"#5b7180":"#ffffff80";ctx.fillRect(cx,cy,60,13);ctx.fillRect(cx+12,cy-8,28,12)}
 let left=Math.floor(camera.x/TILE)-1,right=Math.ceil((camera.x+sw)/TILE)+1,top=Math.max(0,Math.floor(camera.y/TILE)-1),bottom=Math.min(WORLD_H-1,Math.ceil((camera.y+sh)/TILE)+1);
-for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){let id=getBlock(x,y);if(!id)continue;let dx=Math.floor(x*TILE-camera.x),dy=Math.floor(y*TILE-camera.y);if(id===12){ctx.globalAlpha=.82;ctx.drawImage(texture[id],dx,dy,TILE,TILE);ctx.globalAlpha=1}else if(id===14){ctx.drawImage(texture[id],dx,dy,TILE,TILE)}else{ctx.drawImage(texture[id]||texture[3],dx,dy,TILE,TILE);if(id===1||id===15){ctx.fillStyle=id===15?"#ecf3e6":"#8acb52";ctx.fillRect(dx,dy,TILE,4)}}}
+let minCx=Math.floor(left/CHUNK),maxCx=Math.floor(right/CHUNK),minCy=Math.max(0,Math.floor(top/RENDER_CHUNK_H)),maxCy=Math.min(Math.ceil(WORLD_H/RENDER_CHUNK_H)-1,Math.floor(bottom/RENDER_CHUNK_H));for(let cy=minCy;cy<=maxCy;cy++)for(let cx=minCx;cx<=maxCx;cx++){let layer=getChunkCanvas(cx,cy,world);ctx.drawImage(layer,cx*CHUNK*TILE-camera.x,cy*RENDER_CHUNK_H*TILE-camera.y)}trimWorldCaches(world,minCx,maxCx,minCy,maxCy)
 if(night){ctx.fillStyle="#09132372";ctx.fillRect(0,0,sw,sh)}
 for(let m of world.mobs)drawMob({x:m.x-camera.x,y:m.y-camera.y,type:m.type,fuse:m.fuse||0});
 drawPlayer(ctx,world.player.x-camera.x,world.player.y-camera.y,world.player);
