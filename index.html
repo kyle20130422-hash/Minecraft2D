@@ -66,6 +66,29 @@
 #crosshair{display:none}
 .empty{padding:24px;text-align:center;border:1px dashed #667663;color:#bdc9b9;font-size:13px}
 @media(max-width:720px){.menu-wrap{grid-template-columns:1fr;gap:18px;max-width:430px}.brand{text-align:center}.brand-note{display:none}.menu-actions{padding:14px}.brand-sub{margin-bottom:0}.game-title{font-size:11px}.top-btn{padding:7px;font-size:10px}.slot{width:35px;height:35px}.slot img{width:23px;height:23px}.hud{height:76px}.stage{inset-bottom:76px}.form-grid,.rule-list,.plugin-list{grid-template-columns:1fr}.world-row{flex-wrap:wrap}.world-row .row-actions{width:100%;justify-content:flex-end}.hint{display:none}}
+
+/* Minecraft-style title screen */
+#menu-art{opacity:1;image-rendering:pixelated}
+.menu-wrap{width:min(560px,94vw);display:flex;flex-direction:column;align-items:center;gap:0;padding:3vh 18px 5vh}
+.brand{width:100%;text-align:center;align-self:center}
+.brand-mark{font-size:clamp(48px,7vw,82px);letter-spacing:-4px;color:#f5f5f5;text-shadow:3px 3px 0 #555,6px 6px 0 #171717,0 10px 20px #000b}
+.brand-mark span{color:#d4d4d4;text-shadow:3px 3px 0 #555,6px 6px 0 #171717}
+.brand-sub{display:inline-block;margin:9px 0 22px;padding:5px 14px;background:#1010109c;border:1px solid #ffffff44;font-size:12px;font-weight:900;letter-spacing:3px;color:#fff}
+.brand-note{display:none}
+.menu-actions{width:min(430px,100%);padding:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none;gap:8px}
+.menu-actions h2{display:none}
+.mc-btn{min-height:44px;font-size:16px;letter-spacing:.5px;background-color:#777;background-image:linear-gradient(#ffffff24,#00000033),url('assets/textures/stone.png');background-size:100% 100%,64px 64px;background-position:center,center;border:2px solid #b9b9b9;box-shadow:inset 2px 2px #ffffff70,inset -2px -2px #171717a8,0 3px #0008;text-shadow:2px 2px #252525}
+.mc-btn:hover{filter:brightness(1.22);transform:translateY(-1px);border-color:#fff}
+.mc-btn.secondary{background-image:linear-gradient(#ffffff16,#00000048),url('assets/textures/stone.png');border-color:#999}
+.mc-btn.gold{background-image:linear-gradient(#fff2,#0004),url('assets/textures/stone.png')}
+.menu-foot{padding:4px 10px;background:#080c0b88;color:#e0e0e0}
+.game-top{background-image:linear-gradient(#1d2523ee,#101714ed),url('assets/textures/stone.png');background-size:auto,64px 64px}
+.top-btn{background-image:linear-gradient(#ffffff22,#00000035),url('assets/textures/stone.png');background-size:100% 100%,48px 48px;border:1px solid #a3a3a3;box-shadow:inset 1px 1px #fff5,inset -1px -1px #0008}
+.slot{background-image:linear-gradient(#ffffff12,#00000025),url('assets/textures/stone.png');background-size:100% 100%,48px 48px;border-color:#a0a0a0}
+.slot.selected{border-color:#fff;box-shadow:0 0 0 2px #252525,inset 0 0 0 2px #ffffff}
+.inventory-grid .inv-cell{background-image:linear-gradient(#ffffff14,#00000030),url('assets/textures/stone.png');background-size:100% 100%,48px 48px;border-color:#a0a0a0}
+@media(max-width:720px){.menu-wrap{max-width:560px;gap:0}.brand-note{display:none}.menu-actions{padding:0}}
+
 </style>
 </head>
 <body>
@@ -263,8 +286,35 @@ function toast(s){let el=$("toast");el.textContent=s;el.classList.add("show");cl
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function modal(title,html){let root=$("modal-root");root.innerHTML="";let back=document.createElement("div");back.className="modal-backdrop";back.innerHTML='<div class="modal"><div class="modal-head"><h2>'+esc(title)+'</h2><button class="close-btn" aria-label="關閉">×</button></div><div class="modal-content">'+html+'</div></div>';root.appendChild(back);back.querySelector(".close-btn").onclick=closeModal;back.addEventListener("click",e=>{if(e.target===back)closeModal()});return back}
 function closeModal(){if(modalTimer){clearInterval(modalTimer);modalTimer=null}$("modal-root").innerHTML=""}
-function drawMenu(){let w=menuCanvas.clientWidth||innerWidth,h=menuCanvas.clientHeight||innerHeight,dpr=Math.min(devicePixelRatio||1,2);menuCanvas.width=w*dpr;menuCanvas.height=h*dpr;menuCtx.setTransform(dpr,0,0,dpr,0,0);menuCtx.clearRect(0,0,w,h);let g=menuCtx.createLinearGradient(0,0,0,h);g.addColorStop(0,"#83b4d2");g.addColorStop(.65,"#d1d2a1");g.addColorStop(1,"#526a45");menuCtx.fillStyle=g;menuCtx.fillRect(0,0,w,h);menuCtx.fillStyle="#f4e6a2";menuCtx.fillRect(w*.76,h*.14,44,44);for(let layer=0;layer<3;layer++){let base=h*(.42+layer*.12);menuCtx.fillStyle=["#789875","#587951","#3c603c"][layer];menuCtx.beginPath();menuCtx.moveTo(0,h);menuCtx.lineTo(0,base);for(let x=0;x<=w+40;x+=40){let y=base+Math.sin(x*.009+layer*2)*35+Math.sin(x*.021)*14;menuCtx.lineTo(x,y)}menuCtx.lineTo(w,h);menuCtx.closePath();menuCtx.fill()}let block=24;for(let x=0;x<w;x+=block){let top=h*.69+Math.sin(x*.018)*18;menuCtx.fillStyle="#6c9b45";menuCtx.fillRect(x,top,block,block*.36);menuCtx.fillStyle="#73543a";menuCtx.fillRect(x,top+block*.36,block,block);menuCtx.fillStyle="#5d7f3d";menuCtx.fillRect(x,top,block,4)}for(let i=0;i<8;i++){let x=(i*137+60)%w,y=h*.49+(i%3)*35;menuCtx.fillStyle="#3d5939";menuCtx.fillRect(x,y,12,42);menuCtx.fillRect(x-12,y-17,36,25);}}
-window.addEventListener("resize",()=>{drawMenu();if(world)resizeCanvas()});
+function drawMenu(){
+let w=menuCanvas.clientWidth||innerWidth,h=menuCanvas.clientHeight||innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+menuCanvas.width=w*dpr;menuCanvas.height=h*dpr;menuCtx.setTransform(dpr,0,0,dpr,0,0);menuCtx.imageSmoothingEnabled=false;menuCtx.clearRect(0,0,w,h);
+const sky=menuCtx.createLinearGradient(0,0,0,h);sky.addColorStop(0,"#6ca4c6");sky.addColorStop(.48,"#a9c4be");sky.addColorStop(1,"#e5cf9d");menuCtx.fillStyle=sky;menuCtx.fillRect(0,0,w,h);
+const sunX=w*.78,sunY=h*.20;menuCtx.fillStyle="#fff0ae";menuCtx.fillRect(sunX,sunY,Math.max(28,w*.035),Math.max(28,w*.035));
+for(let i=0;i<8;i++){const x=((i*173-performance.now()*.004)%(w+220)+w+220)%(w+220)-110,y=h*(.16+(i%3)*.085);menuCtx.fillStyle="#eff5edb8";menuCtx.fillRect(x,y,76,17);menuCtx.fillRect(x+13,y-10,42,16);menuCtx.fillRect(x+48,y-5,29,14)}
+for(let layer=0;layer<3;layer++){
+const base=h*(.43+layer*.075),amp=h*(.05-layer*.008);menuCtx.fillStyle=["#91a78b","#728b6d","#586f53"][layer];menuCtx.beginPath();menuCtx.moveTo(0,h);menuCtx.lineTo(0,base);
+for(let x=0;x<=w+30;x+=30){let y=base+Math.sin(x*.007+layer*1.7)*amp+Math.sin(x*.018+layer)*amp*.24;menuCtx.lineTo(x,y)}
+menuCtx.lineTo(w,h);menuCtx.closePath();menuCtx.fill();
+}
+const size=Math.max(36,Math.min(56,Math.round(w/22)));
+function drawBlock(id,x,y,scale=size){const t=texture[id];if(t){try{menuCtx.drawImage(t,x,y,scale,scale);return}catch(e){}}menuCtx.fillStyle=id===1?"#6da447":id===2?"#8a603e":"#777b7a";menuCtx.fillRect(x,y,scale,scale)}
+function surfaceAt(px){return Math.floor((h*.69+Math.sin(px*.006)*h*.045+Math.sin(px*.019)*h*.018)/size)*size}
+for(let col=-1;col<Math.ceil(w/size)+1;col++){
+const x=col*size,top=surfaceAt(x);
+for(let y=top;y<h+size;y+=size){let id=y===top?1:y<top+size*4?2:3;drawBlock(id,x,y)}
+}
+function treeAt(px,trunkLength){
+const top=surfaceAt(px);
+for(let y=top-trunkLength*size;y<top;y+=size)drawBlock(6,px,y);
+for(let dy=-3;dy<=-1;dy++)for(let dx=-2;dx<=2;dx++){if(Math.abs(dx)+Math.abs(dy)<5)drawBlock(7,px+dx*size,top+dy*size)}
+drawBlock(7,px-size,top-4*size);drawBlock(7,px+size,top-4*size);
+}
+treeAt(Math.round(w*.11/size)*size,4);treeAt(Math.round(w*.43/size)*size,5);treeAt(Math.round(w*.88/size)*size,4);
+for(let i=0;i<5;i++){const x=w*(.58+i*.025),top=surfaceAt(x);drawBlock(3,x,top-size);drawBlock(3,x+size,top-size*2)}
+if(sprites.player&&sprites.player.complete&&sprites.player.naturalWidth){const img=sprites.player,fw=img.naturalWidth/5,frame=Math.floor(performance.now()/220)%5,px=w*.22,py=surfaceAt(px)-size*1.55;menuCtx.drawImage(img,frame*fw,0,fw,img.naturalHeight,px-size*.62,py,size*1.25,size*1.25)}
+const shade=menuCtx.createLinearGradient(0,0,0,h);shade.addColorStop(0,"#07101855");shade.addColorStop(.55,"#07101812");shade.addColorStop(1,"#07101862");menuCtx.fillStyle=shade;menuCtx.fillRect(0,0,w,h);
+}
 function makeTexture(id,base,spots,style){let c=document.createElement("canvas");c.width=16;c.height=16;let x=c.getContext("2d");x.fillStyle=base;x.fillRect(0,0,16,16);let seed=id*913;for(let i=0;i<55;i++){let rx=Math.floor(hash2(seed,i,3)*16),ry=Math.floor(hash2(seed,i,9)*16);x.fillStyle=spots[Math.floor(hash2(seed,i,5)*spots.length)];x.fillRect(rx,ry,1+(i%4===0?1:0),1+(i%7===0?1:0))}
 if(style==="grass"){x.fillStyle="#4c7a31";x.fillRect(0,0,16,3);x.fillStyle="#86b84c";for(let i=0;i<6;i++)x.fillRect(i*3,3,1,2)}
 if(style==="wood"){x.fillStyle="#573b26";x.fillRect(2,0,2,16);x.fillRect(11,0,2,16);x.fillStyle="#b4814b";x.fillRect(5,0,1,16)}
@@ -275,7 +325,20 @@ if(style==="water"){x.fillStyle="#4b9bc6";for(let y=2;y<16;y+=5)x.fillRect((y*3)
 if(style==="torch"){x.clearRect(0,0,16,16);x.fillStyle="#704625";x.fillRect(7,6,2,10);x.fillStyle="#f1c451";x.fillRect(6,1,4,6);x.fillStyle="#ffed9b";x.fillRect(7,2,2,3)}
 if(style==="furnace"){x.fillStyle="#424747";x.fillRect(2,2,12,12);x.fillStyle="#252a2b";x.fillRect(5,7,6,6);x.fillStyle="#a6a9a0";x.fillRect(1,1,14,2);x.fillStyle="#d18a40";x.fillRect(7,10,2,2)}
 return c}
-function initTextures(){texture[1]=makeTexture(1,"#72a845",["#527f35","#8cbd50","#6b9b3d"],"grass");texture[2]=makeTexture(2,"#865d3a",["#67472e","#9a7047","#785033"]);texture[3]=makeTexture(3,"#777b7a",["#5c6262","#969998","#686d6d","#a6aaa6"]);texture[4]=makeTexture(4,"#292d30",["#474c4e","#1b2022"]);texture[5]=makeTexture(5,"#d8c58a",["#c5b47b","#eee0a8","#bba76d"]);texture[6]=makeTexture(6,"#8e6137",["#6d482b","#aa7847","#c08a4c"],"wood");texture[7]=makeTexture(7,"#477b35",["#2f642c","#6c9d43","#83ad4a"],"leaves");texture[8]=makeTexture(8,"#9b6834",["#784a27","#bf8544"],"chest");texture[9]=makeTexture(9,"#a47b4c",["#79552f","#d1a36b"],"craft");texture[10]=makeTexture(10,"#777b7a",["#202427","#171a1c","#a1a4a0"]);texture[11]=makeTexture(11,"#777b7a",["#b98d6d","#d4b58c","#99684c"]);texture[12]=makeTexture(12,"#4e9cc7",["#79c1dc","#317eaf","#91d1df"],"water");texture[13]=makeTexture(13,"#ad8051",["#8b623a","#d0a06a"],"wood");texture[14]=makeTexture(14,"#8a653e",["#f4c75e","#fff0a2"],"torch");texture[15]=makeTexture(15,"#e0e2d2",["#f5f5ed","#aab7aa","#c4d0c3"],"grass");texture[16]=makeTexture(16,"#9dc4ce",["#d8eef0","#75a9ba","#b5d9dc"]);texture[17]=makeTexture(17,"#767a78",["#595d5d","#919592","#b3b5aa"],"furnace");texture[18]=makeTexture(18,"#777b7a",["#5e6262","#929795","#6c7270","#aaada8"]);for(let id in texture)itemImages[id]=texture[id].toDataURL()}
+function initTextures(){
+texture[1]=makeTexture(1,"#72a845",["#527f35","#8cbd50","#6b9b3d"],"grass");texture[2]=makeTexture(2,"#865d3a",["#67472e","#9a7047","#785033"]);texture[3]=makeTexture(3,"#777b7a",["#5c6262","#969998","#686d6d","#a6aaa6"]);texture[4]=makeTexture(4,"#292d30",["#474c4e","#1b2022"]);texture[5]=makeTexture(5,"#d8c58a",["#c5b47b","#eee0a8","#bba76d"]);texture[6]=makeTexture(6,"#8e6137",["#6d482b","#aa7847","#c08a4c"],"wood");texture[7]=makeTexture(7,"#477b35",["#2f642c","#6c9d43","#83ad4a"],"leaves");texture[8]=makeTexture(8,"#9b6834",["#784a27","#bf8544"],"chest");texture[9]=makeTexture(9,"#a47b4c",["#79552f","#d1a36b"],"craft");texture[10]=makeTexture(10,"#777b7a",["#202427","#171a1c","#a1a4a0"]);texture[11]=makeTexture(11,"#777b7a",["#b98d6d","#d4b58c","#99684c"]);texture[12]=makeTexture(12,"#4e9cc7",["#79c1dc","#317eaf","#91d1df"],"water");texture[13]=makeTexture(13,"#ad8051",["#8b623a","#d0a06a"],"wood");texture[14]=makeTexture(14,"#8a653e",["#f4c75e","#fff0a2"],"torch");texture[15]=makeTexture(15,"#e0e2d2",["#f5f5ed","#aab7aa","#c4d0c3"],"grass");texture[16]=makeTexture(16,"#9dc4ce",["#d8eef0","#75a9ba","#b5d9dc"]);texture[17]=makeTexture(17,"#767a78",["#595d5d","#919592","#b3b5aa"],"furnace");texture[18]=makeTexture(18,"#777b7a",["#5e6262","#929795","#6c7270"]);for(let id in texture)itemImages[id]=texture[id].toDataURL();
+const files={1:"grass.png",2:"dirt.png",3:"stone.png",5:"sand.png",6:"oak-log.png",7:"leaves.png",13:"oak-planks.png",18:"cobblestone.png"};
+function derived(base,kind){
+const c=document.createElement("canvas");c.width=base.naturalWidth||80;c.height=base.naturalHeight||80;const g=c.getContext("2d");g.imageSmoothingEnabled=false;g.drawImage(base,0,0,c.width,c.height);
+if(kind==="coal"||kind==="iron"){for(let i=0;i<12;i++){const x=Math.floor(hash2(kind==="coal"?318:781,i,2)*(c.width-7)),y=Math.floor(hash2(kind==="coal"?318:781,i,9)*(c.height-7));g.fillStyle=kind==="coal"?["#252729","#17191b","#444849"][i%3]:["#9a704f","#c59a70","#6f513b"][i%3];g.fillRect(x,y,4,4);g.fillRect(x+2,y-2,3,3)}}
+if(kind==="bedrock"){g.fillStyle="#11171999";g.fillRect(0,0,c.width,c.height);for(let i=0;i<18;i++){const x=Math.floor(hash2(992,i,2)*c.width),y=Math.floor(hash2(992,i,9)*c.height);g.fillStyle="#404649";g.fillRect(x,y,4,3)}}
+if(kind==="snow"){g.fillStyle="#f2f7f4";g.fillRect(0,0,c.width,Math.max(12,c.height*.23));for(let i=0;i<16;i++){const x=Math.floor(hash2(193,i,2)*c.width),y=Math.floor(hash2(193,i,9)*8);g.fillStyle="#ffffff";g.fillRect(x,y,3,2)}}
+return c;
+}
+for(const [id,file] of Object.entries(files)){
+const img=new Image();img.onload=()=>{texture[id]=img;itemImages[id]=img.src;if(Number(id)===3){texture[4]=derived(img,"bedrock");itemImages[4]=texture[4].toDataURL();texture[10]=derived(img,"coal");itemImages[10]=texture[10].toDataURL();texture[11]=derived(img,"iron");itemImages[11]=texture[11].toDataURL();}if(Number(id)===1){texture[15]=derived(img,"snow");itemImages[15]=texture[15].toDataURL();}if(world&&world.chunkCanvases)world.chunkCanvases.clear();drawMenu()};img.onerror=()=>console.warn("Texture unavailable: "+file);img.src="assets/textures/"+file;
+}
+}
 function itemBlock(id){return ITEMS[id]&&ITEMS[id].block||0}
 function itemIconHTML(id){let b=itemBlock(id);if(b&&itemImages[b])return '<img src="'+itemImages[b]+'">';let g=ITEMS[id]&&ITEMS[id].glyph||"◆";return '<span class="item-glyph">'+g+'</span>'}
 const RECIPES=REGISTRY.recipes;
@@ -382,7 +445,22 @@ damageHeldTool();p.mineUntil=performance.now()+320;p.mineProgress=0;p.mineTarget
 }
 if(mouse.right){let id=getBlock(tx,ty);if(id===8){if(world.plugins.storage_chest!==false)openChest(tx,ty);else toast("儲物箱外掛目前未啟用");mouse.right=false;return}if(id===9){openCrafting("workbench");mouse.right=false;return}if(id===17){openFurnace(tx,ty);mouse.right=false;return}let s=getSelected();if(s&&itemBlock(s.id)&&itemBlock(s.id)!==0&&id===0){let b=itemBlock(s.id);if(!collidesRect(tx*TILE,ty*TILE,1,1)&&!((world.player.x+20>tx*TILE)&&(world.player.x<tx*TILE+TILE)&&(world.player.y+30>ty*TILE)&&(world.player.y<ty*TILE+TILE))){setBlock(tx,ty,b);inventoryTake(world.player.selected,1)}}else if(s&&s.id==="bread"&&world.player.food<20){world.player.food=Math.min(20,world.player.food+6);inventoryTake(world.player.selected,1)}mouse.right=false}
 }
-function drawPlayer(c,x,y,p){let moving=p.onGround&&Math.abs(p.vx)>1,row=(p.mineUntil>performance.now())?2:moving?1:0,frame=row===1?Math.floor(p.walk/2)%4:row===2?Math.floor(performance.now()/150)%4:Math.floor(performance.now()/650)%4;c.save();if(p.invuln>0&&Math.floor(performance.now()/90)%2===0)c.globalAlpha=.45;let img=sprites.player;if(img&&img.complete&&img.naturalWidth){c.save();if(p.dir<0){c.translate(x+32,y);c.scale(-1,1);c.drawImage(img,frame*32,row*32,32,32,0,0,32,32)}else c.drawImage(img,frame*32,row*32,32,32,x-6,y-1,32,32);c.restore()}else{let bob=moving?Math.floor(p.walk)%2*2:0;c.fillStyle="#283b52";c.fillRect(x+3,y+13+bob,14,12);c.fillStyle="#b9845c";c.fillRect(x+4,y+1,12,12);c.fillStyle="#4b3025";c.fillRect(x+3,y,14,4);c.fillStyle="#222";c.fillRect(x+(p.dir>0?12:5),y+5,2,2);c.fillStyle="#36577e";c.fillRect(x+3,y+13+bob,14,11);c.fillStyle="#2a3442";c.fillRect(x+4,y+24+bob,5,6);c.fillRect(x+12,y+24+(moving?0:1),5,6)}c.restore()}
+function drawPlayer(c,x,y,p){
+const now=performance.now(),moving=p.onGround&&Math.abs(p.vx)>1,swinging=!!p.mining||p.mineUntil>now;
+c.save();if(p.invuln>0&&Math.floor(now/90)%2===0)c.globalAlpha=.42;
+const img=sprites.player;
+if(img&&img.complete&&img.naturalWidth){
+const fw=img.naturalWidth/5,fh=img.naturalHeight,frame=moving?Math.floor(p.walk/1.55)%5:0,dw=44,dh=44,dx=x-12,dy=y-13;
+c.save();if(p.dir<0){c.translate(dx+dw,dy);c.scale(-1,1);c.drawImage(img,frame*fw,0,fw,fh,0,0,dw,dh)}else c.drawImage(img,frame*fw,0,fw,fh,dx,dy,dw,dh);c.restore();
+}else{
+const fallback=sprites.fallbackPlayer;if(fallback&&fallback.complete&&fallback.naturalWidth){let row=swinging?2:moving?1:0,frame=row===1?Math.floor(p.walk/2)%4:row===2?Math.floor(now/150)%4:0;c.save();if(p.dir<0){c.translate(x+32,y);c.scale(-1,1);c.drawImage(fallback,frame*32,row*32,32,32,0,0,32,32)}else c.drawImage(fallback,frame*32,row*32,32,32,x-6,y-1,32,32);c.restore()}else{c.fillStyle="#347caa";c.fillRect(x+3,y+13,14,12);c.fillStyle="#c98b61";c.fillRect(x+4,y+1,12,12);c.fillStyle="#284c91";c.fillRect(x+3,y+24,14,7)}
+}
+if(swinging){
+const pivotX=p.dir>0?x+28:x-4,pivotY=y+15,angle=-.85+Math.sin(now/70)*.42;
+c.save();c.translate(pivotX,pivotY);if(p.dir<0)c.scale(-1,1);c.rotate(angle);c.fillStyle="#754a2a";c.fillRect(-1,0,4,18);c.fillStyle="#b9c2c7";c.fillRect(-8,-3,18,5);c.fillRect(-6,-6,5,4);c.fillRect(5,-6,5,4);c.fillStyle="#e4e8e9";c.fillRect(-4,-2,10,2);c.restore();
+}
+c.restore();
+}
 function drawMob(m){let x=m.x,y=m.y,img=m.type==="creeper"?sprites.creeper:sprites.zombie;c.save();if(img&&img.complete&&img.naturalWidth){let frame=Math.floor((m.age||0)*5)%4;ctx.drawImage(img,frame*32,0,32,32,x,y-2,32,34)}else if(m.type==="creeper"){ctx.fillStyle="#4b873b";ctx.fillRect(x+4,y+5,22,22);ctx.fillRect(x+8,y+1,14,8);ctx.fillStyle="#17351c";ctx.fillRect(x+8,y+9,4,5);ctx.fillRect(x+19,y+9,4,5);ctx.fillRect(x+12,y+16,8,5);ctx.fillRect(x+5,y+26,6,6);ctx.fillRect(x+20,y+26,6,6)}else{ctx.fillStyle="#3f9450";ctx.fillRect(x+5,y+3,19,12);ctx.fillStyle="#405d92";ctx.fillRect(x+4,y+15,21,15);ctx.fillStyle="#b8b7a6";ctx.fillRect(x+8,y+8,3,3);ctx.fillRect(x+18,y+8,3,3);ctx.fillStyle="#333";ctx.fillRect(x+7,y+28,6,5);ctx.fillRect(x+18,y+28,6,5)}if(m.type==="creeper"&&m.fuse>0){ctx.fillStyle="#fff4a6";ctx.fillRect(x+2,y-5,26,3)}ctx.restore()}
 function spawnMob(){if(!world.rules.doMobSpawning||world.difficulty==="和平"||world.mobs.length>14)return;let night=world.time>12500||world.time<2300;if(world.rules.nightMobSpawning&&night)return;if(!night&&Math.random()>.015)return;let type=Math.random()<.34?"creeper":"zombie",dir=Math.random()<.5?-1:1,x=world.player.x+dir*(360+Math.random()*220),tx=Math.floor(x/TILE),sy=surfaceAt(tx,world);world.mobs.push({type,x:tx*TILE,y:(sy-1)*TILE,vx:0,health:type==="creeper"?20:20,fuse:0,age:0})}
 function updateMobs(dt){if(Math.random()<dt*.3)spawnMob();for(let i=world.mobs.length-1;i>=0;i--){let m=world.mobs[i];m.age=(m.age||0)+dt;if(m.x<world.player.x-1000||m.x>world.player.x+1000){world.mobs.splice(i,1);continue}let dx=world.player.x-m.x;if(m.type==="creeper"){if(Math.abs(dx)<52&&Math.abs(world.player.y-m.y)<48&&world.rules.creeperExplodes){m.fuse=(m.fuse||0)+dt;if(m.fuse>1.8){if(world.rules.mobGriefing){let cx=Math.floor((m.x+14)/TILE),cy=Math.floor((m.y+14)/TILE);for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++)if(xx*xx+yy*yy<7&&getBlock(cx+xx,cy+yy)!==4)setBlock(cx+xx,cy+yy,0)}if(Math.abs(dx)<100)damagePlayer(7);world.mobs.splice(i,1);continue}}else m.fuse=0;
@@ -440,7 +518,7 @@ saveWorld(true);renderHotbar();updateStatus()}
 $("command-send").onclick=()=>{let input=$("command-input");commandRun(input.value);input.value=""};$("command-input").addEventListener("keydown",e=>{if(e.key==="Enter")$("command-send").click();if(e.key==="Escape")openCommand()});
 function openPause(){gamePaused=true;let html='<div class="muted">目前世界：'+esc(world.name)+'<br>種子碼：'+esc(world.seed)+'</div><div class="menu-actions" style="margin-top:14px"><button class="mc-btn" id="resume">返回遊戲</button><button class="mc-btn secondary" id="pause-save">儲存世界</button><button class="mc-btn secondary" id="pause-rules">世界規則</button><button class="mc-btn secondary" id="pause-mods">外掛管理</button><button class="mc-btn danger" id="pause-menu">儲存並回主選單</button></div>';let m=modal("遊戲暫停",html);m.querySelector("#resume").onclick=()=>{closeModal();gamePaused=false};m.querySelector("#pause-save").onclick=()=>saveWorld();m.querySelector("#pause-rules").onclick=()=>{closeModal();openRules()};m.querySelector("#pause-mods").onclick=()=>{closeModal();openPlugins()};m.querySelector("#pause-menu").onclick=backToMenu}
 function openSettings(){let m=modal("遊戲設定",'<p class="muted">目前為單人本機實驗版本。存檔使用瀏覽器 IndexedDB，不需要帳號或 Supabase。</p><div class="rule-item"><div><strong>畫面比例</strong><small>遊戲畫面會依視窗尺寸自動調整</small></div><span>自動</span></div><div class="rule-item"><div><strong>存檔方式</strong><small>本機 IndexedDB，另可匯出 .m2world 備份</small></div><span>本機</span></div><div class="rule-item"><div><strong>模組安全</strong><small>初期模組以規則宣告為主，不執行任意腳本</small></div><span>啟用</span></div><div class="modal-actions"><button class="mc-btn" id="settings-close">完成</button></div>');m.querySelector("#settings-close").onclick=closeModal;}
-canvas.addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});canvas.addEventListener("mousedown",e=>{if(e.button===0)mouse.left=true;if(e.button===2)mouse.right=true});window.addEventListener("mouseup",e=>{if(e.button===0)mouse.left=false;if(e.button===2)mouse.right=false});canvas.addEventListener("contextmenu",e=>e.preventDefault());
+canvas.addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});canvas.addEventListener("mousedown",e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(e.button===0)mouse.left=true;if(e.button===2)mouse.right=true});window.addEventListener("mouseup",e=>{if(e.button===0)mouse.left=false;if(e.button===2)mouse.right=false});canvas.addEventListener("contextmenu",e=>e.preventDefault());
 window.addEventListener("keydown",e=>{if(e.target&&["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.code==="Escape"&&world){if(commandOpen){openCommand();return}openPause();return}if(!world)return;if(e.code==="KeyT"||e.code==="Slash"){e.preventDefault();if(!gamePaused)openCommand();return}if(e.code==="KeyE"){e.preventDefault();if(!gamePaused)openInventory();return}if(e.code.startsWith("Digit")&&Number(e.code.slice(5))>=1&&Number(e.code.slice(5))<=9){world.player.selected=Number(e.code.slice(5))-1;renderHotbar()}keys[e.code]=true});
 window.addEventListener("keyup",e=>{keys[e.code]=false});
 function openInventory(){let html='<p class="muted">選取一格，再選另一格即可交換物品。工具會顯示剩餘耐久度。</p><div class="inventory-grid" id="inv-grid"></div><div class="modal-actions"><button class="mc-btn secondary" id="inv-craft">隨身合成</button><button class="mc-btn" id="inv-close">完成</button></div>';let m=modal("物品欄",html),grid=m.querySelector("#inv-grid"),sel=-1;world.inventory.forEach((s,i)=>{let d=document.createElement("div");d.className="inv-cell";d.innerHTML=(s?itemIconHTML(s.id):"")+(s?'<small>'+(ITEMS[s.id]?.durability?(s.durability??ITEMS[s.id].durability):s.count)+'</small>':"");d.onclick=()=>{if(sel<0){sel=i;d.style.borderColor="#f2dd83"}else{let tmp=world.inventory[sel];world.inventory[sel]=world.inventory[i];world.inventory[i]=tmp;closeModal();openInventory();renderHotbar()}};grid.appendChild(d)});m.querySelector("#inv-close").onclick=()=>{closeModal();renderHotbar()};m.querySelector("#inv-craft").onclick=()=>{closeModal();openCrafting("hand")}}
@@ -453,8 +531,12 @@ $("btn-rules").onclick=openRules;
 $("btn-game-plugins").onclick=openPlugins;
 $("btn-pause").onclick=openPause;
 $("btn-game-plugins").title="查看與啟用外掛";
-function loadSprites(){for(let id of ["player","zombie","creeper"]){let img=new Image();img.src="assets/sprites/"+id+".svg";sprites[id]=img}}
-async function boot(){db=await openDB();initTextures();loadSprites();drawMenu();$("menu").style.display="grid";if(!db)toast("瀏覽器未支援 IndexedDB，將使用較小容量的本機備援存檔");}
+function loadSprites(){
+const player=new Image();player.onload=()=>drawMenu();player.src="assets/sprites/steve-walk.png";sprites.player=player;
+const fallback=new Image();fallback.src="assets/sprites/player.svg";sprites.fallbackPlayer=fallback;
+for(let id of ["zombie","creeper"]){let img=new Image();img.src="assets/sprites/"+id+".svg";sprites[id]=img}
+}
+async function boot(){db=await openDB();initTextures();loadSprites();drawMenu();setInterval(()=>{if(!world&&$("menu").style.display!=="none")drawMenu()},180);$("menu").style.display="grid";if(!db)toast("瀏覽器未支援 IndexedDB，將使用較小容量的本機備援存檔")}
 boot();
 })();
 </script>

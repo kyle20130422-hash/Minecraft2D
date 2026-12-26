@@ -50,9 +50,13 @@ Minecraft 風格的 2D 單人沙盒實驗專案。此版本以 HTML5 Canvas + �
 
 - 無後端、無帳號、無 Supabase。
 - 無多人連線。
-- Canvas 方塊材質 + 原創 SVG 精靈圖：玩家待機／行走／採集，殭屍與苦力怕動作。方塊與物品定義集中於 `src/data/registry.js`。
+- Canvas PNG 方塊材質與 Steve 五格行走精靈表（CC0 網路素材）；保留原創 SVG 作為玩家載入失敗時的備援。方塊與物品定義集中於 `src/data/registry.js`。
 - 玩家與生物動畫目前為第一批短循環，後續還需要補齊跳躍、受傷、死亡、攻擊等正式動作。
 - 世界生成版本：2。既有世界會保留玩家資料與方塊覆寫，但未修改的基礎地形會依目前生成器重建。
+
+## 圖像素材來源
+
+本次改用 OpenGameArt 上的 CC0 2D Minecraft 素材：草、泥土、石頭、沙、原木、樹葉、木板、鵝卵石及 Steve 行走精靈表。來源與檔案對照見 [assets/ATTRIBUTION.md](assets/ATTRIBUTION.md)。主選單已改為 Minecraft 風格的全螢幕方塊世界場景與石材按鈕；使用的是 CC0 社群素材，不是 Mojang 官方介面圖片。
 
 ## Paper Minecraft 架構研究
 
